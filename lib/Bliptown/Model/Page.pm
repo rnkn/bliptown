@@ -35,7 +35,6 @@ use constant {
 	MD_FLAG_HIGHLIGHT					=> 1 << 21,
 	MD_FLAG_PRESERVEBLANKLINES			=> 1 << 22,
 	MD_FLAG_INSERT						=> 1 << 23,
-	MD_FLAG_HEADINGIDS					=> 1 << 24,
 };
 
 my $md_flags = MD_FLAG_PERMISSIVEURLAUTOLINKS
@@ -44,8 +43,7 @@ my $md_flags = MD_FLAG_PERMISSIVEURLAUTOLINKS
 	| MD_FLAG_TASKLISTS
 	| MD_FLAG_STRIKETHROUGH
 	| MD_FLAG_WIKILINKS
-	| MD_FLAG_ADMONITIONS
-	| MD_FLAG_HEADINGIDS;
+	| MD_FLAG_ADMONITIONS;
 
 my $ffi = FFI::Platypus->new(api => 2);
 $ffi->lib(path($ENV{'BLIPTOWN_MD4C_HTML_LIB'})->to_string);
