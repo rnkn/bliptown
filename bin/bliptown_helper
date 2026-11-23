@@ -14,16 +14,8 @@ die "$0 must be run as root" unless $> == 0;
 
 my $safe_hash_regex = qr/^[0-9a-f]{7,40}$/;
 
-sub chdir_site {
-	my $payload = shift;
-	my $site_path = path($payload->{data_home}, 'users', $payload->{system_user});
-	chdir $site_path or die "Cannot change directory: $site_path ($!)";
-	return $site_path->to_string;
-}
-
 sub write_blob {
 	my $payload = shift;
-	my $home = chdir_site($payload);
 	my $filename = $payload->{filenames}->[0];
 	my $b64_encoded = $payload->{blob};
 	my $blob = b64_decode($b64_encoded);
@@ -58,7 +50,6 @@ sub update_file {
 
 sub rename_files {
 	my $payload = shift;
-	my $home = chdir_site($payload);
 	my @messages;
 	my @filenames = @{$payload->{filenames} // []};
 	foreach my $rename (@filenames) {
@@ -117,7 +108,6 @@ sub delete_files {
 
 sub make_directory {
 	my $payload = shift;
-	my $home = chdir_site($payload);
 	my $dir = $payload->{filenames}->[0];
 	path($dir)->make_path or die "Cannot create directory: $dir ($!)";
 	return "Created directory: $dir";
@@ -125,13 +115,11 @@ sub make_directory {
 
 sub download_site {
 	my $payload = shift;
-	my $username = $payload->{system_user};
-	chdir_site($payload);
+	my $user_path = path($payload->{data_home}, 'users', $payload->{system_user});
 	my $tmpfile = tempfile(UNLINK => 0)->chmod(0644);
-	my $site_path = path($payload->{data_home}, 'users', $username);
-	my @tree = $site_path->list_tree->each;
-	@tree = map { $_->to_rel($site_path) } @tree;
-	system('tar', '-czf', $tmpfile, @tree) == 0
+	my @tree = $user_path->list_tree->each;
+	@tree = map { $_->to_rel($user_path) } @tree;
+	system('tar', '-czf', $tmpfile, '-C', $user_path, @tree) == 0
 		or die "Failed to create tarball: ($!)";
 	return $tmpfile->to_string;
 }
@@ -167,9 +155,9 @@ eval {
 
 	my $data_home = $payload->{data_home} or die 'Missing data_home';
 	my $user = $payload->{system_user};
-	my $site_path = path($data_home, 'users', $user);
+	my $user_path = path($data_home, 'users', $user);
 	my $repo_path = path($data_home, 'repos', "$user.git");
-	my $private_path = path($site_path, 'private');
+	my $private_path = path($user_path, 'private');
 
 	unless ($user eq 'root') {
 		my $uid = getpwnam($user) or die "Cannot find user: $user";
