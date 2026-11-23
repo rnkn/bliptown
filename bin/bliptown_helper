@@ -73,9 +73,9 @@ sub rename_files {
 		my $dir = $new_path->dirname;
 		$dir->make_path or die "Cannot create path: $dir ($!)";
 		$path->move_to($new_path) or die "Cannot move file: $path ($!)";
-		push @messages, "Renamed file: $filename -> $new_filename";
+		push @messages, "$filename -> $new_filename";
 	}
-	return join ', ', @messages;
+	return 'Renamed files: ' . join '; ', @messages;
 }
 
 sub link_files {
@@ -88,12 +88,12 @@ sub link_files {
 		$link_path->dirname->make_path if $link_path->dirname;
 		my $target_path = path($file->{target})->to_rel($link_path->dirname);
 		if (-l $link_path) {
-			unlink $link_path or die "cannot delete file: $link_path";
+			unlink $link_path or die "Cannot delete file: $link_path";
 		}
-		symlink $target_path, $link_path or die "cannot link file: $link_path ($!)";
-		push @messages, "linked file: $link_path -> $target_path";
+		symlink $target_path, $link_path or die "Cannot link file: $link_path ($!)";
+		push @messages, "$link_path -> $target_path";
 	}
-	return 'link_files: ' . join '; ', @messages;
+	return 'Linked files: ' . join '; ', @messages;
 }
 
 sub delete_files {
@@ -105,14 +105,14 @@ sub delete_files {
 	my @messages;
 	foreach my $filename (@filenames) {
 		if (-d $filename) {
-			path($filename)->remove_tree or die "cannot delete directory: $filename ($!)";
+			path($filename)->remove_tree or die "Cannot delete directory: $filename ($!)";
 		}
 		else {
-			unlink $filename or die "cannot delete file: $filename ($!)";
+			unlink $filename or die "Cannot delete file: $filename ($!)";
 		}
-		push @messages, 'deleted file: ' . $filename;
+		push @messages, "$filename";
 	}
-	return 'delete_files: ' . join ', ', @messages;
+	return 'Deleted files: ' . join '; ', @messages;
 }
 
 sub make_directory {
