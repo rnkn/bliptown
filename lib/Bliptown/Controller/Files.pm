@@ -306,7 +306,7 @@ sub upload_files {
 	my $user_path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username);
 	my $dir_path = path($user_path, $dir);
 
-	foreach my $upload (@{$c->req->uploads}) {
+	foreach my $upload (@{$c->req->uploads || []}) {
 		my $filename = $upload->filename;
 		next unless $filename;
 		my $path = path($dir_path, $filename);
