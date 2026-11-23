@@ -85,6 +85,7 @@ sub link_files {
 	my $user = $payload->{system_user};
 	foreach my $file (@filenames) {
 		my $link_path = path($file->{link});
+		$link_path->dirname->make_path if $link_path->dirname;
 		my $target_path = path($file->{target})->to_rel($link_path->dirname);
 		if (-l $link_path) {
 			unlink $link_path or die "cannot delete file: $link_path";
