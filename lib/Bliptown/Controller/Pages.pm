@@ -52,14 +52,20 @@ sub render_page {
 	my $prefix = $c->stash('prefix');
 	$slug = "$prefix/$slug" if $prefix;
 
-	my $raw = path($user_path, $slug)->to_abs;
+	my $path = path($user_path, $slug);
+	my $realpath = eval { $path->realpath };
 
-	if (-f $raw && -r $raw && index($raw->realpath, $user_path) == 0) {
-		my $ext = $raw->extname;
+	if ($slug && $realpath && $path ne $realpath) {
+		my $redirect_slug = $realpath->to_rel($user_path);
+		return $c->redirect_to('render_page', catchall => $redirect_slug);
+	}
+
+	if (-f $path && -r $path && index($path->realpath, $user_path) == 0) {
+		my $ext = $path->extname;
 		if ($ext && $c->app->config->{cdn_exts}->{$ext} && $c->app->mode eq 'production') {
 			return $c->redirect_to("https://cdn.blip.town/$req_username/$slug");
 		}
-		return $c->reply->file($raw);
+		return $c->reply->file($path);
 	}
 
 	my $defaults_path = path($c->app->static->paths->[0], 'defaults')->to_abs;
@@ -68,14 +74,6 @@ sub render_page {
 		my $fallback_realpath = eval { $fallback_path->realpath } || '';
 		return $c->reply->not_found unless index($fallback_realpath, $defaults_path) == 0;
 		return $c->reply->file($fallback_path);
-	}
-
-	my $path = path($user_path, $slug);
-	my $realpath = eval { $path->realpath };
-
-	if ($slug && $realpath && $path ne $realpath) {
-		my $redirect_slug = $realpath->to_rel($user_path);
-		return $c->redirect_to('render_page', catchall => $redirect_slug);
 	}
 
 	my $file = $c->get_file($slug);
