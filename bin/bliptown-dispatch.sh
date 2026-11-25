@@ -11,6 +11,6 @@ case "$SSH_ORIGINAL_COMMAND" in
 		exec rsync ${SSH_ORIGINAL_COMMAND#rsync}
 		;;
 	(*)
-		/usr/local/www/bliptown/bin/bliptown-shell
+		/usr/local/www/bliptown/bin/bliptown_shell
 		;;
 esac
