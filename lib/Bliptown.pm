@@ -559,7 +559,7 @@ EOF
 		my $c = shift;
 		my $username = $c->session('username');
 		my $req_username = $c->get_req_username;
-		return unless $req_username;
+		return $c->reply->not_found unless $req_username;
 		if ($c->req->method ne 'GET') {
 			my $v = $c->validation;
 			if ($v->csrf_protect->has_error('csrf_token')) {
