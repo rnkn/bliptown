@@ -8,10 +8,8 @@ staging=false
 
 if $production; then
 	expected_A_record=46.225.163.173
-	expected_AAAA_record=2a01:4f8:1c19:6498::1
 elif $staging; then
 	expected_A_record=77.42.77.0
-	expected_AAAA_record=2a01:4f9:c013:4744::1
 fi
 
 renew_cert() {
@@ -43,7 +41,6 @@ renew_cert() {
 		ok=true
 
 		$ok && dig "$domain" A +short | grep -qx "$expected_A_record" || ok=false
-		$ok && dig "$domain" AAAA +short | grep -qx "$expected_AAAA_record" || ok=false
 		$ok || { echo "DNS records don't match: $domain" >&2; return 1; }
 
 		/usr/pkg/bin/uacme -c /etc/ssl -iod 30 -h "$hook" issue "$@"
