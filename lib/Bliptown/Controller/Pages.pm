@@ -274,6 +274,32 @@ sub save_page {
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});
 
+	if ($path eq (my $domains_path = path($user_path, '_domains.txt'))) {
+		my @domains = split /\n/, $domains_path->slurp('UTF-8');
+
+		my @valid_domains;
+		foreach my $domain (@domains) {
+			push @valid_domains, $domain
+				if $c->dns->check_domain_txt($domain, $username);
+		}
+
+		my $domain_home = path($ENV{BLIPTOWN_DATA_HOME}, 'domains');
+		my @filenames = map {
+			{
+				link => path($domain_home, $_)->to_string,
+				target => $user_path->to_string,
+			}
+		} @valid_domains;
+
+		my $res = $c->ipc->send_message({
+			command => 'link_files',
+			system_user => 'root',
+			filenames => \@filenames,
+		});
+		return $c->reply->exception($res->{error}) if $res->{error};
+		$c->log->debug($res->{info});
+	}
+
 	return $c->redirect_to($c->url_for('edit_page', catchall => $slug)->query(back_to => $redirect));
 }
 
