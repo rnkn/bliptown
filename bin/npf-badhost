@@ -6,7 +6,7 @@ use warnings;
 use File::Copy qw(move);
 use File::Temp qw(tempfile);
 
-my $blocklist = '/etc/blocklist.txt';
+my $blocklist = '/etc/badhost.txt';
 
 my @lists = (
 	'https://www.binarydefense.com/banlist.txt',
