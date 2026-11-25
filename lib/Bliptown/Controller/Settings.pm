@@ -1,17 +1,6 @@
 package Bliptown::Controller::Settings;
 use Mojo::Base 'Mojolicious::Controller';
 
-sub provision_cert {
-	my ($c, $domain) = @_;
-	my $res = $c->ipc->send_message({
-		system_user => 'root',
-		command => 'provision_cert',
-		domain => $domain,
-	});
-	return $c->reply->exception($res->{error}) if $res->{error};
-	return 1;
-}
-
 sub list_settings {
 	my $c = shift;
 	my $username = $c->session('username');
