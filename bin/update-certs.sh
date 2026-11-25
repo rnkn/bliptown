@@ -63,7 +63,15 @@ if $production; then
 	renew_cert blip.town true
 
 	for link in /home/bliptown/domains/*; do
+		[ -L "$link" ] || continue
 		domain=$(basename "$link")
+		target=$(realpath "$link")
+		user=${target#*/users/}
+		if ! grep -qx "$domain" "/home/bliptown/users/$user/_domains.txt"; then
+			unlink "$link"
+			echo "Removed stale link: $link"
+			continue
+		fi
 		renew_cert "$domain" false
 	done
 
