@@ -185,7 +185,7 @@ sub link_files {
 	return $c->redirect_to('list_files', catchall => $dir);
 }
 
-sub rename_files {
+sub rename_matching_files {
 	my $c = shift;
 	my $username = $c->session('username');
 	my $dir = $c->param('dir') // '';
@@ -205,7 +205,7 @@ sub rename_files {
 	my @old_rel_paths = grep { /$search_re/ } map { decode('UTF-8', $_->to_rel($dir_path_utf8)) } @tree;
 	return $c->reply->not_found unless @old_rel_paths;
 
-	my @rename_pairs;
+	my @rename_files;
 	foreach my $old_rel (@old_rel_paths) {
 		my $old_abs = path($dir_path, $old_rel)->to_abs->to_string;
 		my $new_rel = $old_rel =~ s/$search_re/$new/gr;
@@ -214,64 +214,121 @@ sub rename_files {
 			$c->flash(info => "Cannot move $old into itself!");
 			return $c->redirect_to($redirect);
 		}
-		push @rename_pairs, {
+		push @rename_files, {
 			old => $old_abs,
 			new => $new_abs,
 		}
 	}
 
-	@rename_pairs = sort { length $b->{old} <=> length $a->{old} } @rename_pairs;
+	@rename_files = sort { length $b->{old} <=> length $a->{old} } @rename_files;
 
 	my $res = $c->ipc->send_message({
 		command => 'rename_files',
 		system_user => $username,
-		filenames => \@rename_pairs,
+		filenames => \@rename_files,
 	});
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});
 
-	my $count = scalar @rename_pairs;
+	my $count = scalar @rename_files;
 	my $message = $count > 1 ? "$count files renamed" : "$count file renamed";
 	$c->flash(info => $message);
 	return $c->redirect_to($redirect);
 }
 
-sub delete_files {
+sub rename_file {
 	my $c = shift;
 	my $username = $c->session('username');
-	my $dir = $c->param('dir') // '';
-	my $filenames = $c->param('filenames');
-	return $c->reply->not_found unless $filenames;
-	my $redirect = $c->param('back_to') // $c->url_for('list_files', catchall => $dir)->query(search => $filenames);
+	my $dir = $c->param('dir') || '';
+	my $old = $c->param('old');
+	return $c->reply->not_found unless $old;
+	my $new = $c->param('new') || '';
+	return $c->reply->not_found unless $new;
+	my $redirect = $c->param('back_to') || $c->url_for('list_files', catchall => $dir);
 
+	my $old_rel_path = path($dir, $old);
+	my $new_rel_path = $old_rel_path =~ s/\Q$old\E/$new/gr;
 	my $user_path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username);
-	my $dir_path = path($user_path, $dir);
-	return $c->reply->not_found unless -d $dir_path;
 
-	my $dir_path_utf8 = path($user_path, encode('UTF-8', $dir));
+	my $old_abs_path = path($user_path, $old_rel_path);
+	my $new_abs_path = path($user_path, $new_rel_path);
 
-	my $search_re = glob_to_regex_string($filenames);
+	if (-d $new_abs_path && $new_abs_path =~ m{^\Q$old_abs_path\E(/|$)}) {
+			$c->flash(info => "Cannot move $old into itself!");
+			return $c->redirect_to($redirect);
+	}
+
+	my $res = $c->ipc->send_message({
+		command => 'rename_files',
+		system_user => $username,
+		filenames => [ {
+			old => $old_abs_path->to_string,
+			new => $new_abs_path->to_string,
+		} ],
+	});
+	return $c->reply->exception($res->{error}) if $res->{error};
+	$c->log->debug($res->{info});
+
+	$c->flash(info => 'Renamed file');
+	return $c->redirect_to($redirect);
+}
+
+sub delete_matching_files {
+	my $c = shift;
+	my $username = $c->session('username');
+	my $dir = $c->param('dir') || '';
+	my $pattern = $c->param('search');
+	return $c->reply->not_found unless $pattern;
+	my $redirect = $c->param('back_to') || $c->url_for('list_files', catchall => $dir)->query(search => $pattern);
+
+	my $dir_path_utf8 = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username, encode('UTF-8', $dir));
+	return $c->reply->not_found unless -d $dir_path_utf8;
+
+	my $search_re = glob_to_regex_string($pattern);
 	my @tree = $dir_path_utf8->list_tree({ dir => 1 })->each;
 	my @rel_paths = grep { /$search_re/ } map { decode('UTF-8', $_->to_rel($dir_path_utf8)) } @tree;
-	return $c->reply->not_found unless @rel_paths;
+	return $c->url_for('list_files', catchall => $dir)->query(search => $pattern) unless @rel_paths;
 
-	my @filenames_abs;
+	my @abs_filenames;
 	foreach my $rel_path (@rel_paths) {
-		my $filename_abs = path($dir_path, $rel_path)->to_abs->to_string;
-		push @filenames_abs, $filename_abs;
+		my $abs_filename = path($dir_path_utf8, $rel_path)->to_abs->to_string;
+		push @abs_filenames, $abs_filename;
 	}
 
 	my $res = $c->ipc->send_message({
 		command => 'delete_files',
 		system_user => $username,
-		filenames => \@filenames_abs,
+		filenames => \@abs_filenames,
 	});
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});
 
-	my $count = @filenames_abs;
+	my $count = @abs_filenames;
 	my $message = $count > 1 ? "$count files deleted" : "$count file deleted";
 	$c->flash(info => $message);
+	return $c->redirect_to($redirect);
+}
+
+sub delete_file {
+	my $c = shift;
+	my $username = $c->session('username');
+	my $dir = $c->param('dir') // '';
+	my $filename = $c->param('filename');
+	return $c->reply->not_found unless $filename;
+	my $redirect = $c->param('back_to') || $c->url_for('list_files', catchall => $dir);
+
+	my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username, $dir, $filename);
+	return $c->reply->not_found unless -e $path;
+
+	my $res = $c->ipc->send_message({
+		command => 'delete_files',
+		system_user => $username,
+		filenames => [ $path->to_string ],
+	});
+	return $c->reply->exception($res->{error}) if $res->{error};
+	$c->log->debug($res->{info});
+
+	$c->flash(info => 'File deleted');
 	return $c->redirect_to($redirect);
 }
 

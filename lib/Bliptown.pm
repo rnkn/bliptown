@@ -615,8 +615,10 @@ EOF
 	$protected->post('/_new_redirect')->to(controller => 'Files', action => 'link_files')->name('link_files');
 	$protected->post('/_new_directory')->to(controller => 'Files', action => 'new_directory')->name('new_directory');
 	$protected->post('/_new')->to(controller => 'Files', action => 'new_file')->name('new_file');
-	$protected->post('/_delete')->to(controller => 'Files', action => 'delete_files')->name('delete_files');
-	$protected->post('/_rename')->to(controller => 'Files', action => 'rename_files')->name('rename_files');
+	$protected->post('/_delete_match')->to(controller => 'Files', action => 'delete_matching_files')->name('delete_matching_files');
+	$protected->post('/_delete')->to(controller => 'Files', action => 'delete_file')->name('delete_file');
+	$protected->post('/_rename_match')->to(controller => 'Files', action => 'rename_matching_files')->name('rename_matching_files');
+	$protected->post('/_rename')->to(controller => 'Files', action => 'rename_file')->name('rename_file');
 	$protected->post('/_backup')->to(controller => 'Files', action => 'backup_file')->name('backup_file');
 	$protected->post('/_download_site')->to(controller => 'Files', action => 'download_site')->name('download_site');
 	$protected->under($block_demo)->post('/_upload')->to(controller => 'Files', action => 'upload_files')->name('upload_files');

@@ -24,7 +24,7 @@
 			</fieldset>
 			<div id="additional-controls" class="controls">
 				% if (param('search')) {
-				<form id="replace" method="POST" action="<%= url_for('rename_files')->query(dir => $dir, old => param('search')) %>">
+				<form id="replace" method="POST" action="<%= url_for('rename_matching_files')->query(dir => $dir, old => param('search')) %>">
 					<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 					<input type="text" name="new" placeholder="string" value="<%= param('new') %>">
 					<button type="submit">Replace Match in Filenames</button>
@@ -32,7 +32,7 @@
 				<button popovertarget="delete-files-popover">Delete Matching Files</button>
 				<dialog id="delete-files-popover" class="modal" popover>
 					<p>Really delete all matching files?</p>
-					<form id="delete" method="POST" action="<%= url_for('delete_files')->query(dir => $dir, filenames => param('search')) %>">
+					<form id="delete" method="POST" action="<%= url_for('delete_matching_files')->query(dir => $dir, search => param('search')) %>">
 						<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 						<button type="submit" class="warning">Delete</button>
 					</form>
@@ -158,7 +158,7 @@
 					<li>
 						<button popovertarget="rename-popover-<%= $file->{rel_filename} %>">Rename</button>
 						<dialog id="rename-popover-<%= $file->{rel_filename} %>" class="modal" popover>
-							<form method="POST" action="<%= url_for('rename_files')->query(old => $file->{abs_filename}, back_to => url_with) %>">
+							<form method="POST" action="<%= url_for('rename_file')->query(old => $file->{abs_filename}, back_to => url_with) %>">
 								<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 								<input type="text" name="new" value="<%= $file->{abs_filename} %>">
 								<button type="submit">Rename</button>
@@ -175,7 +175,7 @@
 							<p>Really delete this file?</p>
 							<pre><%= $file->{rel_filename} %></pre>
 							% }
-							<form method="POST" action="<%= url_for('delete_files')->query(filenames => $file->{abs_filename}, back_to => url_with) %>">
+							<form method="POST" action="<%= url_for('delete_file')->query(filename => $file->{abs_filename}, back_to => url_with) %>">
 								<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 								<button type="submit" class="warning">Delete</button>
 							</form>
