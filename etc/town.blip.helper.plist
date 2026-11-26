@@ -14,7 +14,6 @@
 		<array>
 			<string>/opt/pkg/bin/perl</string>
 			<string>/Users/rnkn/Developer/bliptown/bin/bliptown_helper</string>
-			<string>/Users/rnkn/Developer/bliptown/.envrc</string>
 		</array>
 		<key>inetdCompatibility</key>
 		<dict>
