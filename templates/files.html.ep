@@ -63,7 +63,7 @@
 			<div id="current-directory-controls" class="controls">
 				<button popovertarget="new-file-popover">New File</button>
 				<dialog id="new-file-popover" class="modal" popover>
-					<form id="new-file" method="POST" action="<%= url_for('new_file')->query(dir => $dir, back_to => url_for) %>">
+					<form id="new-file" method="POST" action="<%= url_for('new_file')->query(dir => $dir, back_to => url_with) %>">
 						<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 						<input type="text" name="name" placeholder="filename">
 						<select id="ext" name="ext">
