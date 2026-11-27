@@ -86,14 +86,6 @@ if $staging; then
 		chown -Rh bliptown:bliptown $d
 	done
 	$ok && echo "Done" || echo "Failed"
-	echo
-
-	echo "Pulling repo changes:"
-	ok=true
-	for d in /home/bliptown/repos/*.git; do
-		/usr/pkg/bin/git -C "$d" fetch origin master >/dev/null
-	done
-	$ok && echo "Done" || echo "Failed"
 echo
 fi
 
