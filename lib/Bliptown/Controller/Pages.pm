@@ -251,7 +251,8 @@ sub save_page {
 	my $slug = $c->param('slug');
 	$slug =~ s{^/}{};
 	my $ext = $c->param('ext');
-	my $path = path($user_path, "$slug.$ext");
+	my $filename = "$slug.$ext";
+	my $path = path($user_path, $filename);
 	my $content = $c->param('content');
 	my $redirect = $c->param('back_to');
 	$content =~ s/\r\n/\n/g;
@@ -297,8 +298,9 @@ sub save_page {
 		return $c->reply->exception($res->{error}) if $res->{error};
 		$c->log->debug($res->{info});
 	}
-
-	return $c->redirect_to($c->url_for('edit_page', catchall => $slug)->query(back_to => $redirect));
+	
+	$c->flash(info => "File $filename saved");
+	return $c->redirect_to($c->url_for('edit_page', catchall => $filename)->query(back_to => $redirect));
 }
 
 sub render_raw {
