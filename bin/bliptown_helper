@@ -16,7 +16,7 @@ my $safe_hash_regex = qr/^[0-9a-f]{7,40}$/;
 
 sub write_blob {
 	my $payload = shift;
-	my $filename = $payload->{filenames}->[0];
+	my $filename = $payload->{filename};
 	my $b64_encoded = $payload->{blob};
 	my $blob = b64_decode($b64_encoded);
 	my $path = path($filename);
@@ -28,7 +28,7 @@ sub write_blob {
 
 sub backup_file {
 	my $payload = shift;
-	my $filename = $payload->{filenames}->[0];
+	my $filename = $payload->{filename};
 	my $path = path $filename;
 	$path->copy_to("${filename}~") or die "Cannot backup file: $path ($!)";
 	return "Created backup file: ${filename}~"
@@ -36,7 +36,7 @@ sub backup_file {
 
 sub update_file {
 	my $payload = shift;
-	my $filename = $payload->{filenames}->[0];
+	my $filename = $payload->{filename};
 	my $content = $payload->{content};
 	my $path = path $filename;
 	my $dir = $path->dirname;
@@ -108,7 +108,7 @@ sub delete_files {
 
 sub make_directory {
 	my $payload = shift;
-	my $dir = $payload->{filenames}->[0];
+	my $dir = $payload->{filename};
 	path($dir)->make_path or die "Cannot create directory: $dir ($!)";
 	return "Created directory: $dir";
 }
@@ -125,12 +125,12 @@ sub download_site {
 }
 
 my %allowed_commands = (
-	write_blob		=> { func => \&write_blob,		fields => [qw(system_user filenames blob)] },
-	update_file		=> { func => \&update_file,		fields => [qw(system_user filenames content)] },
+	write_blob		=> { func => \&write_blob,		fields => [qw(system_user filename blob)] },
+	update_file		=> { func => \&update_file,		fields => [qw(system_user filename content)] },
 	rename_files	=> { func => \&rename_files,	fields => [qw(system_user filenames)] },
 	delete_files	=> { func => \&delete_files,	fields => [qw(system_user filenames)] },
-	backup_file		=> { func => \&backup_file,		fields => [qw(system_user filenames)] },
-	make_directory	=> { func => \&make_directory,	fields => [qw(system_user filenames)] },
+	backup_file		=> { func => \&backup_file,		fields => [qw(system_user filename)] },
+	make_directory	=> { func => \&make_directory,	fields => [qw(system_user filename)] },
 	link_files		=> { func => \&link_files,		fields => [qw(system_user filenames)] },
 	download_site	=> { func => \&download_site,	fields => [qw(system_user)] },
 );
