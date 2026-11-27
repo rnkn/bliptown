@@ -600,7 +600,7 @@ dialog#toast p {
 
 #edit form #filename, #edit form #controls {
 	display: flex;
-	gap: var(--controls-gap);
+	gap: 1em;
 	align-items: baseline;
 }
 
