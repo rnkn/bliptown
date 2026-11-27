@@ -34,18 +34,77 @@ sub backup_file {
 	return "Created backup file: ${filename}~"
 }
 
+sub git_log_file {
+	my $payload = shift;
+	my $filename = $payload->{filename} or return;
+	my $user = $payload->{system_user} or return;
+	my $repo = path($payload->{data_home}, 'repos', "$user.git");
+	my $out = `git --git-dir $repo log --date=format:"%Y-%m-%d %H:%M %z" --pretty=format:"%h%x00%s%x00%ad%x01" --max-count=50 -- $filename`;
+
+	my @commits;
+	foreach my $commit (split /\x01/, $out) {
+		my $commit = trim $commit;
+		my ($hash, $subject, $date) = split(/\x00/, $commit, 3);
+		push @commits, {
+			hash => $hash,
+			subject => $subject,
+			date => $date,
+		};
+	}
+	return \@commits;
+}
+
+sub git_show_diff {
+	my $payload = shift;
+	my $filename = $payload->{filename} or return;
+	my $user = $payload->{system_user} or return;
+	my $repo = path($payload->{data_home}, 'repos', "$user.git");
+	my $hash = $payload->{hash};
+	die "Invalid hash: $hash" unless $hash =~ $safe_hash_regex;
+	my $out = `git --git-dir $repo --no-pager show $hash -- $filename`;
+	return $out;
+}
+
+sub git_checkout_file {
+	my $payload = shift;
+	my $user = $payload->{system_user};
+	my $filename = $payload->{filename};
+	my $hash = $payload->{hash};
+	die "Invalid hash: $hash" unless $hash =~ $safe_hash_regex;
+	my $repo_path = path($payload->{data_home}, 'repos', "$user.git");
+	my $version_path = path($payload->{data_home}, 'users', $user, 'versions', $hash);
+	$version_path->make_path or die "Cannot make path: $version_path ($!)";
+
+	system('git', '--git-dir', $repo_path, '--work-tree', $version_path, 'checkout', $hash, '--', $filename) == 0
+		or die "Failed to checkout file: $filename ($!)";
+
+	return "Checked out file: $filename";
+}
+
 sub update_file {
 	my $payload = shift;
+	my $user = $payload->{system_user};
 	my $filename = $payload->{filename};
 	my $content = $payload->{content};
+
 	my $path = path $filename;
+	my $user_path = path($payload->{data_home}, 'users', $user);
+	my $repo_path = path($payload->{data_home}, 'repos', "$user.git");
+	my $rel_path = $path->to_rel($user_path);
+
 	my $dir = $path->dirname;
 	$dir->make_path or die "Cannot create path: $dir ($!)";
-	if ($payload->{create_backup} && -e $filename) {
-		backup_file $payload;
-	}
+
 	$path->spew($content, 'UTF-8') or die "Cannot write file: $path ($!)";
-	return "Updated file: $filename"
+
+	my $diff = `git --no-pager --git-dir $repo_path --work-tree $user_path diff -- $filename`;
+	if (length $diff > 0) {
+		my $message = "Edited $rel_path";
+		system('git', '--git-dir', $repo_path, '--work-tree', $user_path, 'commit', '-q', '--author', "$user\@blip.town", '-m', $message, '--', $filename) == 0
+			or die "Cannot commit file to version control: $filename";
+	}
+
+	return "Updated file: $filename";
 }
 
 sub rename_files {
@@ -125,14 +184,17 @@ sub download_site {
 }
 
 my %allowed_commands = (
-	write_blob		=> { func => \&write_blob,		fields => [qw(system_user filename blob)] },
-	update_file		=> { func => \&update_file,		fields => [qw(system_user filename content)] },
-	rename_files	=> { func => \&rename_files,	fields => [qw(system_user filenames)] },
-	delete_files	=> { func => \&delete_files,	fields => [qw(system_user filenames)] },
-	backup_file		=> { func => \&backup_file,		fields => [qw(system_user filename)] },
-	make_directory	=> { func => \&make_directory,	fields => [qw(system_user filename)] },
-	link_files		=> { func => \&link_files,		fields => [qw(system_user filenames)] },
-	download_site	=> { func => \&download_site,	fields => [qw(system_user)] },
+	write_blob			=> { func => \&write_blob,			fields => [qw(system_user filename blob)] },
+	update_file			=> { func => \&update_file,			fields => [qw(system_user filename content)] },
+	rename_files		=> { func => \&rename_files,		fields => [qw(system_user filenames)] },
+	delete_files		=> { func => \&delete_files,		fields => [qw(system_user filenames)] },
+	link_files			=> { func => \&link_files,			fields => [qw(system_user filenames)] },
+	backup_file			=> { func => \&backup_file,			fields => [qw(system_user filename)] },
+	make_directory		=> { func => \&make_directory,		fields => [qw(system_user filename)] },
+	git_log_file		=> { func => \&git_log_file,		fields => [qw(system_user filename)] },
+	git_show_diff		=> { func => \&git_show_diff,		fields => [qw(system_user filename hash)] },
+	git_checkout_file	=> { func => \&git_checkout_file,	fields => [qw(system_user filename hash)] },
+	download_site		=> { func => \&download_site,		fields => [qw(system_user)] },
 );
 
 my $req_json;
