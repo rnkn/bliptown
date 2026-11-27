@@ -702,16 +702,18 @@ nav #file-controls {
 
 nav #file-controls input {
 	width: 100%;
+	margin: var(--controls-gap) 0;
 }
 
 nav #file-controls fieldset {
 	border: none;
-	margin: 4px 0;
+	margin: var(--controls-gap) 0;
 }
 
 nav #file-controls fieldset#search-controls {
 	display: flex;
 	gap: 8px;
+	align-items: baseline;
 }
 
 nav #file-controls fieldset#search-controls button {
