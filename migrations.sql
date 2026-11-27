@@ -1,3 +1,9 @@
+-- 13 up
+ALTER TABLE users
+	DROP COLUMN create_backups;
+-- 13 down
+ALTER TABLE users
+	ADD COLUMN create_backups INTEGER DEFAULT 0;
 -- 12 up
 DROP INDEX email_index;
 CREATE INDEX email_index ON users(email);
