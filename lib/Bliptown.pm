@@ -619,9 +619,11 @@ EOF
 	$protected->post('/_delete')->to(controller => 'Files', action => 'delete_file')->name('delete_file');
 	$protected->post('/_rename_match')->to(controller => 'Files', action => 'rename_matching_files')->name('rename_matching_files');
 	$protected->post('/_rename')->to(controller => 'Files', action => 'rename_file')->name('rename_file');
-	$protected->post('/_backup')->to(controller => 'Files', action => 'backup_file')->name('backup_file');
 	$protected->post('/_download_site')->to(controller => 'Files', action => 'download_site')->name('download_site');
 	$protected->under($block_demo)->post('/_upload')->to(controller => 'Files', action => 'upload_files')->name('upload_files');
+	$protected->post('/_restore')->to(controller => 'Files', action => 'restore_version', catchall => '')->name('restore_version');
+	$protected->get('/_diff/*catchall')->to(controller => 'Files', action => 'render_diff')->name('render_diff');
+	$protected->get('/_versions/*catchall')->to(controller => 'Files', action => 'list_versions', catchall => '')->name('list_versions');
 	$protected->get('/_files/*catchall')->to(controller => 'Files', action => 'list_files', catchall => '')->name('list_files');
 
 	$protected->under($block_demo)->post('/_settings')->to(controller => 'Settings', action => 'save_settings')->name('save_settings');
@@ -712,7 +714,7 @@ and credentials. The server runs NetBSD.
   controllers. They go through F<bin/bliptown_helper>, an inetd(8)
   service listening on 127.0.0.1:9000, over a TCP socket using JSON
   (C<Model::IPC>). Allowed commands: C<write_blob>, C<update_file>,
-  C<rename_files>, C<delete_files>, C<backup_file>, C<make_directory>,
+  C<rename_files>, C<delete_files>, C<make_directory>,
   C<download_site>.
 
 =item * Markdown page rendering is handled by C<Model::Page>, which combines

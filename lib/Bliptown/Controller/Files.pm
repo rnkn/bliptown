@@ -332,27 +332,6 @@ sub delete_file {
 	return $c->redirect_to($redirect);
 }
 
-sub backup_file {
-	my $c = shift;
-	my $username = $c->session('username');
-	my $filename = $c->param('filename');
-	my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username, $filename);
-	return $c->reply->not_found unless -f $path;
-	my $redirect = $c->param('back_to') // $c->url_for('list_files');
-
-	my $res = $c->ipc->send_message({
-		command => 'backup_file',
-		system_user => $username,
-		filenames => $path->to_string,
-	});
-
-	return $c->reply->exception($res->{error}) if $res->{error};
-	$c->log->debug($res->{info});
-
-	$c->flash(info => "File ${filename}~ created");
-	return $c->redirect_to($redirect);
-}
-
 sub upload_files {
 	my $c = shift;
 	my $username = $c->session('username');

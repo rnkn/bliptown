@@ -19,15 +19,12 @@ sub list_settings {
 		return $c->reply->exception("User $username customer_id not found");
 	}
 
-	my $create_backups = $user_rec->{create_backups} // 0;
-
 	$c->stash(
 		page_title => 'Settings',
 		template => 'settings',
 		username => $username,
 		email => $email,
 		customer_id => $customer_id,
-		create_backups => $create_backups,
 	);
 	return $c->render;
 }
@@ -41,7 +38,6 @@ sub save_settings {
 		username => $username
 	});
 	my $params = $c->req->params->to_hash;
-	$params->{create_backups} //= 0;
 
 	$c->user->update_user({ username => $username, %$params });
 

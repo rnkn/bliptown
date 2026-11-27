@@ -257,18 +257,11 @@ sub save_page {
 	my $redirect = $c->param('back_to');
 	$content =~ s/\r\n/\n/g;
 
-	my $user_rec = $c->user->read_user({
-		key => 'username',
-		username => $username
-	});
-	my $backup = $user_rec->{create_backups} // 0;
-
 	my $res = $c->ipc->send_message({
 		command => 'update_file',
 		system_user => $username,
 		filename => $path->to_string,
 		content => $content,
-		create_backup => $backup,
 	});
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});

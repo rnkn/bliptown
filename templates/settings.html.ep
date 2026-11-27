@@ -36,11 +36,6 @@
 					</span>
 				</li>
 				<hr>
-				<li class="row">
-					<label for="create-backups" class="cell name">Automatically create backups (e.g. <code>file.md~</code>)</label>
-					<input type="checkbox" class="right" id="create-backups" name="create_backups" value="1" <%= 'checked' if $create_backups == 1 %>>
-				</li>
-				<hr>
 				% unless($disabled) {
 				<li class="row">
 					<a href="<%= url_for('billing_session')->query(customer_id => $customer_id) %>" target="_blank">Manage subscription and payment details</a>

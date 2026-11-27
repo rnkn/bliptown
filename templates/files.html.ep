@@ -147,14 +147,6 @@
 					% if ($file->{rel_filename} =~ /\.($render_exts_re)~?$/) {
 					<li><a href="<%= url_for('render_raw', catchall => $file->{url}) %>">Raw</a></li>
 					% }
-					% unless ($file->{link_target}) {
-					<li>
-						<form method="POST" action="<%= url_for('backup_file')->query(filename => $file->{abs_filename}, back_to => url_with) %>">
-							<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
-							<button type="submit">Backup</button>
-						</form>
-					</li>
-					% }
 					<li>
 						<button popovertarget="rename-popover-<%= $file->{rel_filename} %>">Rename</button>
 						<dialog id="rename-popover-<%= $file->{rel_filename} %>" class="modal" popover>
