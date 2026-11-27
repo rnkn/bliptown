@@ -317,6 +317,17 @@ EOF
 	);
 
 	$app->helper(
+		get_user_rec => sub {
+			my $c = shift;
+			my $username = $c->session('username') or return;
+			my $user_rec = $c->stash('user_rec')
+				|| $c->user->read_user({ key => 'username', username => $username });
+			$c->stash(user_rec => $user_rec);
+			return $user_rec;
+		}
+	);
+
+	$app->helper(
 		get_req_user_path => sub {
 			my $c = shift;
 			my $path = $c->stash('req_user_path');
