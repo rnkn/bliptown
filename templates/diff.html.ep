@@ -5,7 +5,7 @@
 	</header>
 	<menu>
 		<ul>
-			<li><a href="<%= url_for('list_snapshots') %>" class="exit">Snapshots</a>
+			<li><a href="<%= url_for('list_versions', catchall => $filename) %>" class="exit">File Versions</a>
 			<li><a href="/" class="exit">View Site</a>
 		</ul>
 	</menu>
@@ -13,5 +13,12 @@
 <main id="diff" class="backstage">
 	<section class="wide">
 		%== $content
+		<form method="POST" action="<%= url_for('restore_version')->query(filename => $filename, hash => $hash) %>">
+			<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+			<div id="controls">
+				<button type="submit">Restore</button>
+				<a href="<%= url_for('list_versions', catchall => $filename) %>">Cancel</a>
+			</div>
+		</form>
 	</section>
 </main>

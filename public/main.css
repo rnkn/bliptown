@@ -671,6 +671,18 @@ dialog#toast p {
 	top: 0;
 }
 
+/* Diff */
+
+#diff form #controls {
+	display: flex;
+	gap: 1em;
+	align-items: baseline;
+}
+
+#diff form button {
+	width: var(--major-button-width);
+}
+
 /* Snapshots */
 
 #snapshots details#clone {

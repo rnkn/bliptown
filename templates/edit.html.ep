@@ -37,6 +37,7 @@
 			% }
 			<div id="controls">
 				<button type="submit">Save</button>
+				<a href="<%= url_for('list_versions', catchall => param('catchall')) %>">Versions</a>
 				<a href="<%= param('back_to') || '/' %>">Cancel</a>
 				<a href="https://blip.town/faq/editing" target="_blank" class="help-q">?</a>
 			</div>

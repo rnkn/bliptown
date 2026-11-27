@@ -1,0 +1,52 @@
+% layout 'default';
+<nav class="backstage">
+	<header>
+		<h1><%= $page_title %></h1>
+	</header>
+	<menu>
+		<p>
+			<small>
+				File versions are created whenever you save a file.
+				Restoring this file will make it available in
+				<code>/versions/&lt;HASH&gt;/</code>.
+			</small>
+		</p>
+		<ul>
+			<li><a href="<%= url_for('list_files', catchall => $dir)%>" class="exit">Files</a></li>
+			<li><a href="<%= url_for('edit_page', catchall => $file->{abs_filename})%>" class="exit">Edit</a></li>
+			<li><a href="/" class="exit">View Site</a></li>
+		</ul>
+	</menu>
+</nav>
+<main id="versions" class="backstage">
+	<section class="one-column">
+		<div id="list" class="table">
+			% unless (scalar @$versions) {
+			<p>No previous versions for this file.</p>
+			% }
+			% foreach my $version (@$versions) {
+			<details name="versions">
+				<summary class="row">
+					<span class="cell hash"><code><%= $version->{hash} %></code></span>
+					<span class="cell subject"><%= $version->{subject} %></span>
+					<span class="cell date right"><%= $version->{date} %></span>
+				</summary>
+				<ul class="controls">
+					<li><a href="<%= url_for('render_diff', catchall => $file->{abs_filename})->query('hash' => $version->{hash}) %>">Changes</a></li>
+					<li>
+						<button popovertarget="restore-popover-<%= $version->{hash} %>-<%= $file->{abs_filename} %>">Restore</button>
+						<dialog id="restore-popover-<%= $version->{hash} %>-<%= $file->{abs_filename} %>" class="modal" popover>
+							<p>This file will be restored to:</p>
+							<pre>/versions/<%= $version->{hash} %>/<%= $file->{abs_filename} %></pre>
+							<form method="POST" action="<%= url_for('restore_version')->query(filename => $file->{abs_filename}, hash => $version->{hash}) %>">
+								<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+								<button type="submit">Restore</button>
+							</form>
+						</dialog>
+					</li>
+				</ul>
+			</details>
+			% }
+		</div>
+	</section>
+</main>

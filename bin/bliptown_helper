@@ -26,21 +26,36 @@ sub write_blob {
 	return "Wrote file: $filename";
 }
 
+sub git_commit {
+	my $args = shift;
+	my $author = $args->{author};
+	my $repo = $args->{repo};
+	my $worktree = $args->{worktree};
+
+	my $changes = `git --no-pager --git-dir "$repo" --work-tree "$worktree" diff --cached --stat`;
+	if ($changes) {
+		my $subject = 'Modified files on Bliptown';
+		system('git', '--git-dir', $repo, '--work-tree', $worktree, 'commit', '-q', '--author', $author, '-m', $subject, '-m', $changes) == 0
+			or die "Failed to commit changes to version control";
+	}
+}
+
 sub git_log_file {
 	my $payload = shift;
 	my $filename = $payload->{filename} or return;
 	my $user = $payload->{system_user} or return;
 	my $repo = path($payload->{data_home}, 'repos', "$user.git");
-	my $out = `git --git-dir $repo log --date=format:"%Y-%m-%d %H:%M %z" --pretty=format:"%h%x00%s%x00%ad%x01" --max-count=50 -- $filename`;
+	my $out = `git --git-dir "$repo" log --follow --date=format:"%Y-%m-%d %H:%M %z" --pretty=format:"%h%x00%s%x00%ad%x00%b%x01" --max-count=50 -- "$filename"`;
 
 	my @commits;
 	foreach my $commit (split /\x01/, $out) {
 		my $commit = trim $commit;
-		my ($hash, $subject, $date) = split(/\x00/, $commit, 3);
+		my ($hash, $subject, $date, $body) = split(/\x00/, $commit, 4);
 		push @commits, {
 			hash => $hash,
 			subject => $subject,
 			date => $date,
+			body => $body,
 		};
 	}
 	return \@commits;
@@ -53,7 +68,7 @@ sub git_show_diff {
 	my $repo = path($payload->{data_home}, 'repos', "$user.git");
 	my $hash = $payload->{hash};
 	die "Invalid hash: $hash" unless $hash =~ $safe_hash_regex;
-	my $out = `git --git-dir $repo --no-pager show $hash -- $filename`;
+	my $out = `git --git-dir "$repo" --no-pager show $hash -- "$filename"`;
 	return $out;
 }
 
@@ -64,7 +79,7 @@ sub git_checkout_file {
 	my $hash = $payload->{hash};
 	die "Invalid hash: $hash" unless $hash =~ $safe_hash_regex;
 	my $repo_path = path($payload->{data_home}, 'repos', "$user.git");
-	my $version_path = path($payload->{data_home}, 'users', $user, 'versions', $hash);
+	my $version_path = path($payload->{data_home}, 'users', $user, '_versions', $hash);
 	$version_path->make_path or die "Cannot make path: $version_path ($!)";
 
 	system('git', '--git-dir', $repo_path, '--work-tree', $version_path, 'checkout', $hash, '--', $filename) == 0
@@ -76,33 +91,43 @@ sub git_checkout_file {
 sub update_file {
 	my $payload = shift;
 	my $user = $payload->{system_user};
+	my $email = $payload->{email};
 	my $filename = $payload->{filename};
 	my $content = $payload->{content};
 
 	my $path = path $filename;
-	my $user_path = path($payload->{data_home}, 'users', $user);
-	my $repo_path = path($payload->{data_home}, 'repos', "$user.git");
-	my $rel_path = $path->to_rel($user_path);
-
 	my $dir = $path->dirname;
 	$dir->make_path or die "Cannot create path: $dir ($!)";
 
 	$path->spew($content, 'UTF-8') or die "Cannot write file: $path ($!)";
+	
+	my $repo = path($payload->{data_home}, 'repos', "$user.git")->to_string;
+	my $worktree = path($payload->{data_home}, 'users', $user)->to_string;
 
-	my $diff = `git --no-pager --git-dir $repo_path --work-tree $user_path diff -- $filename`;
-	if (length $diff > 0) {
-		my $message = "Edited $rel_path";
-		system('git', '--git-dir', $repo_path, '--work-tree', $user_path, 'commit', '-q', '--author', "$user\@blip.town", '-m', $message, '--', $filename) == 0
-			or die "Cannot commit file to version control: $filename";
+	if (index($filename, "$worktree/") == 0) {
+		system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '--', $filename) == 0
+			or die "Failed to add file to version control: $filename";
 	}
+
+	git_commit({
+		repo => $repo,
+		worktree => $worktree,
+		author => "$user <$email>",
+	});
 
 	return "Updated file: $filename";
 }
 
 sub rename_files {
 	my $payload = shift;
-	my @messages;
+	my $user = $payload->{system_user};
+	my $email = $payload->{email};
 	my @filenames = @{$payload->{filenames} // []};
+	my @messages;
+
+	my $repo = path($payload->{data_home}, 'repos', "$user.git")->to_string;
+	my $worktree = path($payload->{data_home}, 'users', $user)->to_string;
+
 	foreach my $rename (@filenames) {
 		my $filename = $rename->{old};
 		my $path = path $filename;
@@ -115,16 +140,36 @@ sub rename_files {
 		my $dir = $new_path->dirname;
 		$dir->make_path or die "Cannot create path: $dir ($!)";
 		$path->move_to($new_path) or die "Cannot move file: $path ($!)";
+
+		if (index($filename, "$worktree/") == 0) {
+			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'rm', '-frq', '--ignore-unmatch', '--', $filename) == 0
+				or die "Failed to remove file from version control: $filename";
+			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '--', $filename) == 0
+				or die "Failed to add file to version control: $filename";
+		}
+
 		push @messages, "$filename -> $new_filename";
 	}
+
+	git_commit({
+		repo => $repo,
+		worktree => $worktree,
+		author => "$user <$email>",
+	});
+
 	return 'Renamed files: ' . join '; ', @messages;
 }
 
 sub link_files {
 	my $payload = shift;
-	my @messages;
-	my @filenames = @{$payload->{filenames} // []};
 	my $user = $payload->{system_user};
+	my $email = $payload->{email};
+	my @filenames = @{$payload->{filenames} // []};
+	my @messages;
+
+	my $repo = path($payload->{data_home}, 'repos', "$user.git")->to_string;
+	my $worktree = path($payload->{data_home}, 'users', $user)->to_string;
+
 	foreach my $file (@filenames) {
 		my $link_path = path($file->{link});
 		$link_path->dirname->make_path if $link_path->dirname;
@@ -133,18 +178,38 @@ sub link_files {
 			unlink $link_path or die "Cannot delete file: $link_path";
 		}
 		symlink $target_path, $link_path or die "Cannot link file: $link_path ($!)";
+		my $link_name = $link_path->to_string;
+
+		if ($user ne 'root' && index($link_name, "$worktree/") == 0) {
+			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '--', $link_path->to_string) == 0
+				or die "Failed to add file to version control: $link_path";
+		}
+
 		push @messages, "$link_path -> $target_path";
 	}
+
+	unless ($user eq 'root') {
+		git_commit({
+			repo => $repo,
+			worktree => $worktree,
+			author => "$user <$email>",
+		});
+	}
+
 	return 'Linked files: ' . join '; ', @messages;
 }
 
 sub delete_files {
 	my $payload = shift;
-	my @filenames = @{$payload->{filenames} // []};
+	my $user = $payload->{system_user};
+	my $email = $payload->{email};
+	my @filenames = @{$payload->{filenames} || []};
+	my @messages;
+
+	my $repo = path($payload->{data_home}, 'repos', "$user.git")->to_string;
+	my $worktree = path($payload->{data_home}, 'users', $user)->to_string;
 
 	@filenames = sort { length $b <=> length $a } @filenames;
-
-	my @messages;
 	foreach my $filename (@filenames) {
 		if (-d $filename) {
 			path($filename)->remove_tree or die "Cannot delete directory: $filename ($!)";
@@ -152,8 +217,19 @@ sub delete_files {
 		else {
 			unlink $filename or die "Cannot delete file: $filename ($!)";
 		}
+		if (index($filename, "$worktree/") == 0) {
+			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'rm', '-frq', '--ignore-unmatch', '--', $filename) == 0
+				or die "Failed to remove file from version control: $filename";
+		}
 		push @messages, "$filename";
 	}
+
+	git_commit({
+		repo => $repo,
+		worktree => $worktree,
+		author => "$user <$email>",
+	});
+
 	return 'Deleted files: ' . join '; ', @messages;
 }
 
@@ -177,10 +253,10 @@ sub download_site {
 
 my %allowed_commands = (
 	write_blob			=> { func => \&write_blob,			fields => [qw(system_user filename blob)] },
-	update_file			=> { func => \&update_file,			fields => [qw(system_user filename content)] },
-	rename_files		=> { func => \&rename_files,		fields => [qw(system_user filenames)] },
-	delete_files		=> { func => \&delete_files,		fields => [qw(system_user filenames)] },
-	link_files			=> { func => \&link_files,			fields => [qw(system_user filenames)] },
+	update_file			=> { func => \&update_file,			fields => [qw(system_user filename content email)] },
+	rename_files		=> { func => \&rename_files,		fields => [qw(system_user filenames email)] },
+	delete_files		=> { func => \&delete_files,		fields => [qw(system_user filenames email)] },
+	link_files			=> { func => \&link_files,			fields => [qw(system_user filenames email)] },
 	make_directory		=> { func => \&make_directory,		fields => [qw(system_user filename)] },
 	git_log_file		=> { func => \&git_log_file,		fields => [qw(system_user filename)] },
 	git_show_diff		=> { func => \&git_show_diff,		fields => [qw(system_user filename hash)] },

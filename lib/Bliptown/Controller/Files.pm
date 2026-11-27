@@ -35,9 +35,12 @@ sub new_file {
 		$content = $template if $template;
 	}
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'update_file',
 		system_user => $username,
+		email => $email,
 		filename => $path->to_string,
 		content => $content,
 	});
@@ -135,6 +138,129 @@ sub list_files {
 	return $c->render;
 }
 
+sub list_versions {
+	my $c = shift;
+	my $filename = $c->param('catchall');
+	my $dir = $c->param('dir') || '';
+	my $username = $c->session('username');
+
+	my $user_path = $c->get_cur_user_path;
+	my $dir_path = $dir ? path($user_path, $dir) : $user_path;
+	my $dir_path_utf8 = $dir ? path($user_path, encode('UTF-8', $dir)) : $user_path;
+	return $c->reply->not_found unless -d $dir_path;
+
+	my %file;
+	$file{abs_filename} = path($dir_path, $filename)->to_rel($user_path)->to_string;
+	$file{rel_filename} = path($user_path, $filename);
+
+	my $res = $c->ipc->send_message({
+		command => 'git_log_file',
+		filename => $filename,
+		system_user => $username,
+	});
+	return $c->reply->exception($res->{error}) if $res->{error};
+	$c->log->debug($res->{info});
+
+	my @versions = @{$res->{info} || []};
+
+	$c->stash(
+		template => 'versions',
+		page_title => 'File Versions',
+		dir => $dir,
+		redirect => $c->url_for,
+		file => \%file,
+		versions => \@versions,
+	);
+	return $c->render;
+}
+
+sub diff_to_html {
+	my $chars = shift;
+	my $html = '';
+	$chars =~ s/&/&amp;/g;
+	$chars =~ s/</&lt;/g;
+	$chars =~ s/>/&gt;/g;
+
+	for my $line (split /\n/, $chars) {
+        if ($line =~ /^( |--[- ]$)/) {
+			$html .= "$line\n";
+		}
+		elsif ($line =~ /^@@/) {
+            $html .= qq{<span class="hunk-header">$line</span>\n};
+        }
+		elsif ($line =~ /^\+/) {
+            $html .= qq{<span class="addition">$line</span>\n};
+        }
+		elsif ($line =~ /^-/) {
+            $html .= qq{<span class="deletion">$line</span>\n};
+        }
+		else {
+            $html .= qq{<span class="meta">$line</span>\n};
+        }
+    }
+
+	$html = <<"EOF";
+
+<section class="wide">
+	<pre class="diff">$html</pre>
+</section>
+
+EOF
+	return $html;
+}
+
+sub render_diff {
+	my $c = shift;
+	my $filename = $c->param('catchall');
+	return $c->reply->not_found unless $filename;
+	my $hash = $c->param('hash');
+	return $c->reply->not_found unless $hash;
+	my $username = $c->session('username');
+	return $c->reply->not_found unless $username;
+
+	my $res = $c->ipc->send_message({
+		command => 'git_show_diff',
+		system_user => $username,
+		hash => $hash,
+		filename => $filename,
+	});
+	return $c->reply->exception($res->{error}) if $res->{error};
+	$c->log->debug($res->{info});
+
+	my $diff = $res->{info};
+	my $html = diff_to_html($diff);
+
+	$c->stash(
+		template => 'diff',
+		page_title => "File Changes",
+		filename => $filename,
+		hash => $hash,
+		content => $html,
+	);
+	return $c->render;
+}
+
+sub restore_version {
+	my $c = shift;
+	my $filename = $c->param('filename');
+	return $c->reply->not_found unless $filename;
+	my $hash = $c->param('hash');
+	return $c->reply->not_found unless $hash;
+	my $username = $c->session('username');
+	return $c->reply->not_found unless $username;
+
+	my $res = $c->ipc->send_message({
+		command => 'git_checkout_file',
+		system_user => $username,
+		hash => $hash,
+		filename => $filename,
+	});
+	return $c->reply->exception($res->{error}) if $res->{error};
+	$c->log->debug($res->{info});
+
+	$c->redirect_to('list_files', catchall => "_versions/$hash");
+}
+
 sub new_directory {
 	my $c = shift;
 	my $dir = $c->param('dir') // '';
@@ -172,9 +298,12 @@ sub link_files {
 	my $link_path = path($user_path, $dir, $link);
 	my $target_path = path($user_path, $dir, $target);
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'link_files',
 		system_user => $username,
+		email => $email,
 		filenames => [
 			{ link => $link_path->to_string, target => $target_path->to_string }
 		],
@@ -222,9 +351,12 @@ sub rename_matching_files {
 
 	@rename_files = sort { length $b->{old} <=> length $a->{old} } @rename_files;
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'rename_files',
 		system_user => $username,
+		email => $email,
 		filenames => \@rename_files,
 	});
 	return $c->reply->exception($res->{error}) if $res->{error};
@@ -258,9 +390,12 @@ sub rename_file {
 			return $c->redirect_to($redirect);
 	}
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'rename_files',
 		system_user => $username,
+		email => $email,
 		filenames => [ {
 			old => $old_abs_path->to_string,
 			new => $new_abs_path->to_string,
@@ -295,10 +430,13 @@ sub delete_matching_files {
 		push @abs_filenames, $abs_filename;
 	}
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'delete_files',
 		system_user => $username,
 		filenames => \@abs_filenames,
+		email => $email,
 	});
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});
@@ -320,10 +458,13 @@ sub delete_file {
 	my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username, $dir, $filename);
 	return $c->reply->not_found unless -e $path;
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'delete_files',
 		system_user => $username,
 		filenames => [ $path->to_string ],
+		email => $email,
 	});
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});
@@ -396,6 +537,7 @@ sub download_site {
 			my $res = $c->ipc->send_message({
 				command => 'delete_files',
 				system_user => $username,
+				email => '',
 				filenames => [ $filename ],
 			});
 			return $c->log->error($res->{error}) if $res->{error};

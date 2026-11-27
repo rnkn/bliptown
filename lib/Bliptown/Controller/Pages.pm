@@ -257,9 +257,12 @@ sub save_page {
 	my $redirect = $c->param('back_to');
 	$content =~ s/\r\n/\n/g;
 
+	my $email = $c->get_user_rec->{email};
+
 	my $res = $c->ipc->send_message({
 		command => 'update_file',
 		system_user => $username,
+		email => $email,
 		filename => $path->to_string,
 		content => $content,
 	});
@@ -286,6 +289,7 @@ sub save_page {
 		my $res = $c->ipc->send_message({
 			command => 'link_files',
 			system_user => 'root',
+			email => '',
 			filenames => \@filenames,
 		});
 		return $c->reply->exception($res->{error}) if $res->{error};
