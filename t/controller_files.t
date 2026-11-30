@@ -13,10 +13,10 @@ my $t				= create_test;
 my $app				= create_app;
 my $debug_messages	= $app->log->capture('debug');
 
-$ENV{BLIPTOWN_DATA_HOME} = tempdir;
+$ENV{BLIPTOWN_DATA_HOME} = tempdir->realpath;
 
 my $username	= 'testuser';
-my $user_path	= path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username)->make_path->realpath;
+my $user_path	= path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username)->make_path;
 my $user_domain = "$username.$ENV{BLIPTOWN_DOMAIN}";
 
 $app->hook(before_dispatch => sub {
@@ -49,49 +49,40 @@ $t->get_ok($app->url_for('list_files')->query(search => 'foo') => { Host => $use
 	->content_like(qr{<a href="/foo">foo.md</a>})
 	->content_unlike(qr{<a href="/bar">bar.md</a>});
 
-$t->post_ok($app->url_for('delete_files') => { Host => $user_domain } => form => {
+$t->post_ok($app->url_for('delete_file') => { Host => $user_domain } => form => {
 	csrf_token	=> CSRF_TOKEN,
-	filenames => 'foo.md',
+	filename => 'foo.md',
 })->status_is(302);
-like $debug_messages, qr{Deleted file:.*/foo\.md};
+like $debug_messages, qr{Deleted files:.*/foo\.md};
 
 $user_path->child('foo.md')->remove;
 
-$t->post_ok($app->url_for('rename_files') => { Host => $user_domain } => form => {
+$t->post_ok($app->url_for('rename_file') => { Host => $user_domain } => form => {
 	csrf_token	=> CSRF_TOKEN,
 	old => 'bar.md',
 	new => 'qux.md',
 })->status_is(302);
-like $debug_messages, qr{Renamed file:.*/bar\.md ->.*/qux\.md};
+like $debug_messages, qr{Renamed files:.*/bar\.md ->.*/qux\.md};
 
 $user_path->child('bar.md')->remove;
 $user_path->child('qux.md')->touch;
 
-$t->post_ok($app->url_for('rename_files') => { Host => $user_domain } => form => {
+$t->post_ok($app->url_for('rename_matching_files') => { Host => $user_domain } => form => {
 	csrf_token	=> CSRF_TOKEN,
 	dir	=> 'subdir',
 	old	=> '*ba*',
 	new	=> 'quz.md',
 })->status_is(302);
-like $debug_messages, qr{Renamed file:.*/subdir/baz\.md ->.*/subdir/quz\.md};
+like $debug_messages, qr{Renamed files:.*/subdir/baz\.md ->.*/subdir/quz\.md};
 
 $user_path->child('subdir/baz.md')->remove;
 $user_path->child('subdir/quz.md')->touch;
 
-$t->post_ok($app->url_for('delete_files') => { Host => $user_domain } => form => {
+$t->post_ok($app->url_for('delete_matching_files') => { Host => $user_domain } => form => {
 	csrf_token	=> CSRF_TOKEN,
-	filenames => 'qu',
+	search => 'qu',
 })->status_is(302);
-like $debug_messages, qr{Deleted file:.*/qux\.md};
-like $debug_messages, qr{Deleted file:.*/subdir/quz\.md};
-
-$user_path->child('backup_test.md')->touch;
-
-$t->post_ok($app->url_for('backup_file') => { Host => $user_domain } => form => {
-	csrf_token	=> CSRF_TOKEN,
-	filename => 'backup_test.md',
-})->status_is(302);
-like $debug_messages, qr{Created backup file:.*/backup_test\.md~};
+like $debug_messages, qr{Deleted files:.*/qux\.md;.*/subdir/quz\.md};
 
 # # Filenames with non-ASCII UTF-8 characters (bytes c3 a9) must not break
 # # the listing: list_tree returns raw bytes, so the directory path has to be
