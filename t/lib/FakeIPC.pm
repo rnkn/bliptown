@@ -30,29 +30,30 @@ sub send_message {
     });
 
 	my $system_user		= $args->{system_user}	// '';
+	my $email			= $args->{email}		// '';
 	my $filenames		= $args->{filenames}	// [ qw(foo bar baz) ];
+	my $filename		= $args->{filename}		// 'foo';
 	my $domain			= $args->{domain}		// '';
 
 	my $rename_res = '';
 	if ($command eq 'rename_files') {
-		$rename_res = join ', ', map { "Renamed file: $_->{old} -> $_->{new}" } @{$filenames};
+		$rename_res = "Renamed files: " . join '; ', map { "$_->{old} -> $_->{new}" } @{$filenames};
 	}
 
 	my $delete_res = '';
 	if ($command eq 'delete_files') {
-		$delete_res = join ', ', map { "Deleted file: $_" } @{$filenames};
+		$delete_res = "Deleted files: " . join '; ', @{$filenames};
 	}
 
 	my %responses = (
-		'write_blob'				=> "Wrote file: $filenames->[0]",
-		'update_file'				=> "Updated file: $filenames->[0]",
+		'write_blob'				=> "Wrote file: $filename",
+		'update_file'				=> "Updated file: $filename",
 		'rename_files'				=> $rename_res,
 		'delete_files'				=> $delete_res,
-		'backup_file'				=> "Created backup file: $filenames->[0]~",
-		'make_directory'			=> "Created directory: $filenames->[0]",
+		'make_directory'			=> "Created directory: $filename",
 	);
 
-	my @git_hash_commands = qw(git_show git_checkout git_archive);
+	my @git_hash_commands = qw(git_log_file git_show_diff git_checkout_file);
 
 	if (grep { $command eq $_ } @git_hash_commands) {
 		unless (grep { $hash eq $_ } map { $_->{hash} } @git_log) {
