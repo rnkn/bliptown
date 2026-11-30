@@ -258,7 +258,7 @@ sub restore_version {
 	return $c->reply->exception($res->{error}) if $res->{error};
 	$c->log->debug($res->{info});
 
-	$c->redirect_to('list_files', catchall => "_versions/$hash");
+	$c->redirect_to('list_files', catchall => "_restore/$hash");
 }
 
 sub new_directory {

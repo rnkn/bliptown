@@ -147,7 +147,7 @@
 					% if ($file->{rel_filename} =~ /\.($render_exts_re)~?$/) {
 					<li><a href="<%= url_for('render_raw', catchall => $file->{url}) %>">Raw</a></li>
 					% }
-					% unless ($file->{is_dir} || $file->{abs_filename} =~ m{^_versions}) {
+					% unless ($file->{is_dir} || $file->{abs_filename} =~ m{^_restore}) {
 					<li><a href="<%= url_for('list_versions', catchall => $file->{abs_filename}) %>">Versions</a></li>
 					% }
 					<li>

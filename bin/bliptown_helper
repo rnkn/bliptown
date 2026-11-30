@@ -79,10 +79,10 @@ sub git_checkout_file {
 	my $hash = $payload->{hash};
 	die "Invalid hash: $hash" unless $hash =~ $safe_hash_regex;
 	my $repo_path = path($payload->{data_home}, 'repos', "$user.git");
-	my $version_path = path($payload->{data_home}, 'users', $user, '_versions', $hash);
-	$version_path->make_path or die "Cannot make path: $version_path ($!)";
+	my $restore_path = path($payload->{data_home}, 'users', $user, '_restore', $hash);
+	$restore_path->make_path or die "Cannot make path: $restore_path ($!)";
 
-	system('git', '--git-dir', $repo_path, '--work-tree', $version_path, 'checkout', $hash, '--', $filename) == 0
+	system('git', '--git-dir', $repo_path, '--work-tree', $restore_path, 'checkout', $hash, '--', $filename) == 0
 		or die "Failed to checkout file: $filename ($!)";
 
 	return "Checked out file: $filename";
