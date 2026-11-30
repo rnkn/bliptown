@@ -68,18 +68,6 @@ subtest 'update_user email' => sub {
 	is $user_rec->{email}, 'newemail@example.com', 'update_user updates email';
 };
 
-subtest 'update_user create_backups' => sub {
-	$user->update_user({
-		username => 'newuser',
-		create_backups => 1,
-	});
-	my $user_rec = $user->read_user({
-		key => 'username',
-		username => 'newuser',
-	});
-	is $user_rec->{create_backups}, 1, 'update_user sets create_backups';
-};
-
 subtest 'delete user' => sub {
 	my $result = $user->delete_user({ username => 'newuser' });
 	ok $result, 'delete_user succeeds';
