@@ -275,7 +275,7 @@ sub new_directory {
 	my $res = $c->ipc->send_message({
 		command => 'make_directory',
 		system_user => $username,
-		filenames => $path->to_string,
+		filename => $path->to_string,
 	});
 
 	return $c->reply->exception($res->{error}) if $res->{error};
