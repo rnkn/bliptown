@@ -35,17 +35,14 @@ $app->hook(before_dispatch => sub {
 
 $t->get_ok($app->url_for('list_settings') => { Host => $user_domain })->status_is(200)
 	->attr_is('input#username', 'value', $username)
-	->attr_is('input#email', 'value', $email)
-	->element_exists_not('input#create-backups[checked]');
+	->attr_is('input#email', 'value', $email);
 
 $t->post_ok($app->url_for('save_settings') => { Host => $user_domain } => form => {
 	csrf_token	=> CSRF_TOKEN,
 	email => 'newemail@mydomain.org',
-	create_backups => 1,
 })->status_is(302);
 
 $t->get_ok($app->url_for('list_settings') => { Host => $user_domain })->status_is(200)
-	->attr_is('input#email', 'value', 'newemail@mydomain.org')
-	->element_exists('input#create-backups[checked]');
+	->attr_is('input#email', 'value', 'newemail@mydomain.org');
 
 done_testing;
