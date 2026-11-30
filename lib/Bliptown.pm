@@ -665,7 +665,7 @@ return 1;
 
 Bliptown - A portfolio platform for artists and creatives.
 
-Bliptown is a a flat-file CMS using the Perl Mojolicious web framework
+Bliptown is a flat-file CMS using the Perl Mojolicious web framework
 and Markdown files. There is a small SQLite database for user settings
 and credentials. The server runs NetBSD.
 
