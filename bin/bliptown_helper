@@ -144,7 +144,7 @@ sub rename_files {
 		if (index($filename, "$worktree/") == 0) {
 			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'rm', '-frq', '--ignore-unmatch', '--', $filename) == 0
 				or die "Failed to remove file from version control: $filename";
-			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '--', $filename) == 0
+			system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '--', $new_filename) == 0
 				or die "Failed to add file to version control: $filename";
 		}
 
