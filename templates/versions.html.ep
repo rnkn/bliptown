@@ -8,7 +8,7 @@
 			<small>
 				File versions are created whenever you save a file.
 				Restoring this file will make it available in
-				<code>/versions/&lt;HASH&gt;/</code>.
+				<code>/_versions/&lt;HASH&gt;/</code>.
 			</small>
 		</p>
 		<ul>
@@ -37,7 +37,7 @@
 						<button popovertarget="restore-popover-<%= $version->{hash} %>-<%= $file->{abs_filename} %>">Restore</button>
 						<dialog id="restore-popover-<%= $version->{hash} %>-<%= $file->{abs_filename} %>" class="modal" popover>
 							<p>This file will be restored to:</p>
-							<pre>/versions/<%= $version->{hash} %>/<%= $file->{abs_filename} %></pre>
+							<pre>/_versions/<%= $version->{hash} %>/<%= $file->{abs_filename} %></pre>
 							<form method="POST" action="<%= url_for('restore_version')->query(filename => $file->{abs_filename}, hash => $version->{hash}) %>">
 								<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 								<button type="submit">Restore</button>
