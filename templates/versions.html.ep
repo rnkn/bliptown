@@ -31,6 +31,7 @@
 					<span class="cell subject"><%= $version->{subject} %></span>
 					<span class="cell date right"><%= $version->{date} %></span>
 				</summary>
+				<pre><%= $version->{body} %></pre>
 				<ul class="controls">
 					<li><a href="<%= url_for('render_diff', catchall => $file->{abs_filename})->query('hash' => $version->{hash}) %>">Changes</a></li>
 					<li>
