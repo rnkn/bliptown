@@ -29,8 +29,8 @@ use constant CSRF_TOKEN => '0' x 80;
 
 our @EXPORT_OK = qw(create_test create_app create_db CSRF_TOKEN);
 
-$ENV{BLIPTOWN_DATA_HOME}	= tempdir;
-$ENV{BLIPTOWN_LOG_HOME}		= tempdir;
+$ENV{BLIPTOWN_DATA_HOME}	= tempdir->realpath;
+$ENV{BLIPTOWN_LOG_HOME}		= tempdir->realpath;
 
 sub create_db {
 	state $sql = Mojo::SQLite->new(':memory:');
