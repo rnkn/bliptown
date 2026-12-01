@@ -113,11 +113,12 @@ sub list_files {
 
 	my @breadcrumbs;
 	unless ($dir_path eq $user_path) {
-		my @breadcrumb_dirs = @{$dir_path->to_rel($user_path)};
+		my @breadcrumb_dirs = @{$dir_path->to_rel($user_path) || []};
 
 		while (@breadcrumb_dirs) {
 			my $dirnames = join '/', @breadcrumb_dirs;
 			my $dirname = pop @breadcrumb_dirs;
+			next if $dirname eq '.';
 			my %crumb = (
 				dirname => $dirname,
 				dirnames => $dirnames,
