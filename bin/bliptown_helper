@@ -209,7 +209,7 @@ sub delete_files {
 	my $repo = path($payload->{data_home}, 'repos', "$user.git")->to_string;
 	my $worktree = path($payload->{data_home}, 'users', $user)->to_string;
 
-	@filenames = sort { length $b <=> length $a } @filenames;
+	@filenames = sort { $b cmp $a } @filenames;
 	foreach my $filename (@filenames) {
 		if (-d $filename) {
 			path($filename)->remove_tree or die "Cannot delete directory: $filename ($!)";
