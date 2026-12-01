@@ -214,7 +214,7 @@ sub delete_files {
 		if (-d $filename) {
 			path($filename)->remove_tree or die "Cannot delete directory: $filename ($!)";
 		}
-		else {
+		elsif (-f $filename) {
 			unlink $filename or die "Cannot delete file: $filename ($!)";
 		}
 		if (index($filename, "$worktree/") == 0) {
