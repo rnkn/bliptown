@@ -43,21 +43,22 @@ sub render_theme {
 
 sub render_page {
 	my $c = shift;
+	my $slug = $c->param('catchall');
 	my $req_username = $c->get_req_username;
 	return $c->reply->not_found unless $req_username;
 	my $user_path = $c->get_req_user_path;
 	return $c->reply->not_found unless $user_path;
 
-	my $slug = url_unescape $c->param('catchall');
 	my $prefix = $c->stash('prefix');
 	$slug = "$prefix/$slug" if $prefix;
 
 	my $path = path($user_path, $slug);
 	my $realpath = eval { $path->realpath };
+	my $canonical = defined $realpath ? decode('UTF-8', $realpath->to_rel($user_path)->to_string) : undef;
 
-	if ($slug && $realpath && $path ne $realpath) {
-		my $redirect_slug = $realpath->to_rel($user_path);
-		return $c->redirect_to('render_page', catchall => $redirect_slug);
+	my $slug_dir = $slug =~ s{/$}{}r;
+	if ($slug_dir && $canonical && $slug_dir ne $canonical) {
+		return $c->redirect_to('render_page', catchall => $canonical);
 	}
 
 	if (-f $path && -r $path && index($path->realpath, $user_path) == 0) {
@@ -71,7 +72,8 @@ sub render_page {
 	my $defaults_path = path($c->app->static->paths->[0], 'defaults')->to_abs;
 	my $fallback_path = path($defaults_path, $slug);
 	if (-f $fallback_path && -r $fallback_path) {
-		my $fallback_realpath = eval { $fallback_path->realpath } || '';
+		my $fallback_realpath_bytes = eval { $fallback_path->realpath };
+		my $fallback_realpath = decode('UTF-8', $fallback_realpath_bytes);
 		return $c->reply->not_found unless index($fallback_realpath, $defaults_path) == 0;
 		return $c->reply->file($fallback_path);
 	}
@@ -197,23 +199,23 @@ sub edit_page {
 	my $user_path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $c->session('username'));
 
 	my $path = path($user_path, $slug);
-	my $realpath = $path->realpath;
+	my $realpath = eval { $path->realpath };
+	my $canonical = defined $realpath ? decode('UTF-8', $realpath->to_rel($user_path)->to_string) : undef;
 
-	if ($slug && $path ne $realpath) {
-		return $c->redirect_to('edit_page', catchall => $realpath->to_rel($user_path));
+	my $slug_dir = $slug =~ s{/$}{}r;
+	if ($slug_dir && $canonical && $slug_dir ne $canonical) {
+		return $c->redirect_to('edit_page', catchall => $canonical);
 	}
 
 	my $file = $c->get_file($slug);
 	return $c->redirect_to('new_page', catchall => $slug) unless -f $file;
-	unless ($slug && $slug eq $file->to_rel($user_path)) {
-		return $c->redirect_to('edit_page', catchall => $file->to_rel($user_path));
-	}
+
+	my $rel_filename = $file->to_rel($user_path)->to_string;
+	return $c->redirect_to('edit_page', catchall => $rel_filename) unless $slug eq $rel_filename;
 
 	my $ext = $c->param('ext') || $file->extname || 'md';
 	return $c->reply->not_found unless grep { $ext eq $_} @{$c->app->config->{render_exts}};
 
-	my $rel_filename = $file->to_rel($user_path)->to_string;
-	$rel_filename = decode('UTF-8', $rel_filename);
 	my $basename = $rel_filename =~ s/\.[^.]+?$//r;
 
 	my $content;

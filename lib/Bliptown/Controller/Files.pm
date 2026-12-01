@@ -56,17 +56,17 @@ sub list_files {
 	my $sort = $c->param('sort') // 'name';
 	my $dir = $c->param('catchall') // '';
 	my $user_path = $c->get_cur_user_path;
-	my $dir_path = $dir ? path($user_path, $dir) : $user_path;
-	my $dir_path_utf8 = $dir ? path($user_path, encode('UTF-8', $dir)) : $user_path;
+	my $dir_path = path($user_path, $dir);
 	return $c->reply->not_found unless -d $dir_path;
 
 	my $search_re = glob_to_regex_string($search) if $search;
 
 	my @files;
 	my $max_depth = $search_re ? undef : 1;
-	my @tree = $dir_path_utf8->list_tree({ dir => 1, max_depth => $max_depth })->each;
-	foreach my $path_utf8 (@tree) {
-		my $path = path(decode('UTF-8', $path_utf8));
+	my $dir_path_bytes = path encode('UTF-8', $dir_path);
+	my @tree = $dir_path_bytes->list_tree({ dir => 1, max_depth => $max_depth })->each;
+	foreach my $path_bytes (@tree) {
+		my $path = path decode('UTF-8', $path_bytes);
 		my $is_dir = -d $path;
 		my $path_rel_user_path = $path->to_rel($user_path);
 		my $path_rel_dir_path = $path->to_rel($dir_path);
@@ -147,7 +147,6 @@ sub list_versions {
 
 	my $user_path = $c->get_cur_user_path;
 	my $dir_path = $dir ? path($user_path, $dir) : $user_path;
-	my $dir_path_utf8 = $dir ? path($user_path, encode('UTF-8', $dir)) : $user_path;
 	return $c->reply->not_found unless -d $dir_path;
 
 	my %file;
@@ -328,12 +327,11 @@ sub rename_matching_files {
 	my $dir_path = path($user_path, $dir);
 	return $c->reply->not_found unless -d $dir_path;
 
-	my $dir_path_utf8 = path($user_path, encode('UTF-8', $dir));
-
+	my $dir_path_bytes = path encode('UTF-8', $dir_path);
 	my $search_re = glob_to_regex_string($old);
-	my @tree = $dir_path_utf8->list_tree({ dir => 1 })->each;
-	my @old_rel_paths = grep { /$search_re/ } map { decode('UTF-8', $_->to_rel($dir_path_utf8)) } @tree;
-	return $c->reply->not_found unless @old_rel_paths;
+	my @tree = $dir_path_bytes->list_tree({ dir => 1 })->each;
+	my @old_rel_paths = grep { /$search_re/ } map { decode('UTF-8', $_->to_rel($dir_path_bytes)) } @tree;
+	return $c->redirect_to($redirect) unless @old_rel_paths;
 
 	my @rename_files;
 	foreach my $old_rel (@old_rel_paths) {
@@ -417,17 +415,19 @@ sub delete_matching_files {
 	return $c->reply->not_found unless $pattern;
 	my $redirect = $c->param('back_to') || $c->url_for('list_files', catchall => $dir)->query(search => $pattern);
 
-	my $dir_path_utf8 = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username, encode('UTF-8', $dir));
-	return $c->reply->not_found unless -d $dir_path_utf8;
+	my $user_path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username);
+	my $dir_path = path($user_path, $dir);
+	return $c->reply->not_found unless -d $dir_path;
 
+	my $dir_path_bytes = path encode('UTF-8', $dir_path);
 	my $search_re = glob_to_regex_string($pattern);
-	my @tree = $dir_path_utf8->list_tree({ dir => 1 })->each;
-	my @rel_paths = grep { /$search_re/ } map { decode('UTF-8', $_->to_rel($dir_path_utf8)) } @tree;
-	return $c->url_for('list_files', catchall => $dir)->query(search => $pattern) unless @rel_paths;
+	my @tree = $dir_path_bytes->list_tree({ dir => 1 })->each;
+	my @rel_paths = grep { /$search_re/ } map { decode('UTF-8', $_->to_rel($dir_path_bytes)) } @tree;
+	return $c->redirect_to($redirect) unless @rel_paths;
 
 	my @abs_filenames;
 	foreach my $rel_path (@rel_paths) {
-		my $abs_filename = path($dir_path_utf8, $rel_path)->to_abs->to_string;
+		my $abs_filename = path($dir_path, $rel_path)->to_abs->to_string;
 		push @abs_filenames, $abs_filename;
 	}
 
