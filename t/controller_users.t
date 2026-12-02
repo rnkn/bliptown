@@ -12,7 +12,7 @@ use_ok qw(Bliptown::Controller::Users);
 my $t		= create_test;
 my $app		= create_app;
 
-$ENV{BLIPTOWN_DATA_HOME} = tempdir;
+$ENV{BLIPTOWN_DATA_HOME} = tempdir->realpath;
 $ENV{BLIPTOWN_DEMO_USER} = 'demo';
 
 $app->email->{sent} = [];
@@ -27,11 +27,11 @@ subtest 'generate_login' => sub {
 
 my $username = 'alice';
 
-my $tk = $app->token->create_login_token({
+my $token = $app->token->create_login_token({
 	username => $username,
 });
 
-$t->get_ok($app->url_for('user_auth')->query(token => $tk) => { Host => $ENV{BLIPTOWN_DOMAIN} })
+$t->get_ok($app->url_for('user_auth')->query(token => $token) => { Host => $ENV{BLIPTOWN_DOMAIN} })
 	->status_is(302);
 
 subtest 'user_auth top-level domain' => sub {
@@ -40,13 +40,13 @@ subtest 'user_auth top-level domain' => sub {
 	ok $t->tx->res->cookie('bliptown'), 'user_auth sets a session cookie';
 };
 
-$t->get_ok($app->url_for('user_auth')->query(token => $tk) => { Host => "$username.$ENV{BLIPTOWN_DOMAIN}" })
+$t->get_ok($app->url_for('user_auth')->query(token => $token) => { Host => "$username.$ENV{BLIPTOWN_DOMAIN}" })
 	->status_is(302);
 
 subtest 'user_auth user subdomain' => sub {
 	my $url = Mojo::URL->new($t->tx->res->headers->location);
 	ok $t->tx->res->cookie('bliptown'), 'user_auth sets a session cookie';
-	ok !defined $app->token->read_login_token({ token => $tk }), 'user_auth deletes used token';
+	ok !defined $app->token->read_login_token({ token => $token }), 'user_auth deletes used token';
 };
 
 $t->post_ok($app->url_for('generate_logout') => { Host => "$username.$ENV{BLIPTOWN_DOMAIN}" })
