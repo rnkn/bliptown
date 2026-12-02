@@ -83,7 +83,7 @@ sub git_checkout_file {
 	$restore_path->make_path or die "Cannot make path: $restore_path ($!)";
 
 	system('git', '--git-dir', $repo_path, '--work-tree', $restore_path, 'checkout', $hash, '--', $filename) == 0
-		or die "Failed to checkout file: $filename ($!)";
+		or die "Failed to checkout file: $filename ($?)";
 
 	return "Checked out file: $filename";
 }
@@ -247,7 +247,7 @@ sub download_site {
 	my @tree = $user_path->list_tree->each;
 	@tree = map { $_->to_rel($user_path) } @tree;
 	system('tar', '-czf', $tmpfile, '-C', $user_path, @tree) == 0
-		or die "Failed to create tarball: ($!)";
+		or die "Failed to create tarball: ($?)";
 	return $tmpfile->to_string;
 }
 
