@@ -15,7 +15,7 @@
 	--drawer-height: 3.5rem;
 	--controls-gap: 0.3em;
 	--monospace-font: "SF Mono", "Menlo", "DejaVu Sans Mono", "Liberation Mono", "Consolas", monospace;
-	--text-input-width: 18em;
+	--text-input-width: 20em;
 	--major-button-width: 9em;
 	--minor-button-width: 6em;
 }
@@ -556,7 +556,8 @@ dialog.modal {
 	top: 33%;
 	left: 50%;
 	transform: translate(-50%, -50%);
-	min-width: 27em;
+	min-width: 28em;
+	width: max-content;
 }
 
 dialog.modal form input {
@@ -564,7 +565,7 @@ dialog.modal form input {
 }
 
 dialog.modal form button {
-	width: 9em;
+	width: var(--major-button-width);
 }
 
 dialog.modal form input[type=file] {
