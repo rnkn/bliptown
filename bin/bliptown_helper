@@ -14,6 +14,23 @@ die "$0 must be run as root" unless $> == 0;
 
 my $safe_hash_regex = qr/^[0-9a-f]{7,40}$/;
 
+sub user_delete {
+	my $payload = shift;
+	my $username = $payload->{username};
+
+	my $user_path = path($payload->{data_home}, 'users', $username);
+	my $repo_path = path($payload->{data_home}, 'repos', "$username.git");
+
+	system('userdel', '-r', $username) == 0
+		or die "Failed to delete user: $username ($?)";
+	system('rm', '-rf', $repo_path) == 0
+		or die "Cannot delete repository: $repo_path ($?)";
+	system('rm', '-rf', $user_path) == 0
+		or die "Cannot delete user directory: $user_path ($?)";
+
+	return "Deleted user: $username";
+}
+
 sub write_blob {
 	my $payload = shift;
 	my $filename = $payload->{filename};
@@ -262,6 +279,7 @@ my %allowed_commands = (
 	git_show_diff		=> { func => \&git_show_diff,		fields => [qw(system_user filename hash)] },
 	git_checkout_file	=> { func => \&git_checkout_file,	fields => [qw(system_user filename hash)] },
 	download_site		=> { func => \&download_site,		fields => [qw(system_user)] },
+	user_delete			=> { func => \&user_delete,			fields => [qw(system_user username)] },
 );
 
 my $req_json;

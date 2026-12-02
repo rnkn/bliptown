@@ -801,15 +801,15 @@ nav #file-controls #additional-controls a:hover {
 
 /* Settings */
 
-#settings form ul {
+#settings ul {
 	padding: 0;
 }
 
-#settings form ul li {
+#settings ul li {
 	padding: 2px 4px;
 }
 
-#settings form .cell {
+#settings .cell {
 	min-width: 18em;
 }
 
@@ -825,8 +825,12 @@ nav #file-controls #additional-controls a:hover {
 	background-color: var(--warning-bg-color);
 }
 
-#settings form button {
+#settings button {
 	width: var(--major-button-width);
+}
+
+#settings dialog button {
+	width: var(--minor-button-width);
 }
 
 /* Diffs */

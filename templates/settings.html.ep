@@ -36,21 +36,26 @@
 						<a href="https://blip.town/faq/shell_access" target="_blank" class="help-q">?</a>
 					</span>
 				</li>
-				<hr>
-				% unless($disabled) {
-				<li class="row">
-					<a href="<%= url_for('billing_session')->query(customer_id => $customer_id) %>" target="_blank">Manage subscription and payment details</a>
-				</li>
-				% }
-				<details id="delete-account">
-					<summary class="row">Delete account</summary>
-					<li class="row">
-						<label for="delete-account-confirm">Automatic account deletion is not implemented during the alpha stage. Please contact <a href="mailto:support@blip.town">support@blip.town</a> to delete your account.</code></label>
-					</li>
-				</details>
 			</ul>
-			<hr>
 			<button type="submit" <%= $disabled %>>Submit</button>
 		</form>
+		<hr>
+		<ul class="table">
+			<li class="row">
+				% unless($disabled) {
+				<a href="<%= url_for('billing_session')->query(customer_id => $customer_id) %>" target="_blank">Manage subscription and payment details</a>
+				% }
+			</li>
+		</ul>
+		<button popovertarget="delete-popover" <%= $disabled %>>Delete Account</button>
+		<dialog id="delete-popover" class="modal" popover>
+			<p>Really delete your account?</p>
+			<form method="POST" id="delete-account" action="<%= url_for('delete_account') %>">
+				<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+				<p>To confirm, enter <code>rm -rf <%= $username %></code></p>
+				<input type="text" id="delete-account-confirm" name="confirm" pattern="rm -rf <%= $username %>" required>
+				<button type="submit" class="warning">Delete</button>
+			</form>
+		</dialog>
 	</div>
 </main>

@@ -10,6 +10,7 @@ use_ok qw(Bliptown::Controller::Settings);
 
 my $t			= create_test;
 my $app			= create_app;
+my $messages	= $app->log->capture('debug');
 
 my $util		= Bliptown::Model::Util->new;
 my $customer	= Bliptown::Model::Customer->new(
@@ -20,7 +21,7 @@ my $user		= Bliptown::Model::User->new(
 	customer => $customer,
 );
 
-$ENV{BLIPTOWN_DATA_HOME} = tempdir;
+$ENV{BLIPTOWN_DATA_HOME} = tempdir->realpath;
 
 my $username	= 'testuser';
 my $email		= 'testuser@example.com';
@@ -29,7 +30,8 @@ my $user_domain = "$username.$ENV{BLIPTOWN_DOMAIN}";
 
 $app->hook(before_dispatch => sub {
 	my $c = shift;
-	$c->session(username => $username);
+	my $user_rec = $user->read_user({ key => 'username', username => $username});
+	$c->session(username => $username) if $user_rec;
 	return 1;
 });
 
@@ -44,5 +46,25 @@ $t->post_ok($app->url_for('save_settings') => { Host => $user_domain } => form =
 
 $t->get_ok($app->url_for('list_settings') => { Host => $user_domain })->status_is(200)
 	->attr_is('input#email', 'value', 'newemail@mydomain.org');
+
+$t->post_ok($app->url_for('delete_account') => { Host => $user_domain }  => form => {
+	csrf_token	=> CSRF_TOKEN,
+	confirm => "rm -rf invalid",
+})->status_is(302);
+
+$t->get_ok($app->url_for('list_settings') => { Host => $user_domain })->status_is(200)
+	->text_is('dialog#toast p', "Invalid confirmation");
+
+$t->post_ok($app->url_for('delete_account') => { Host => $user_domain }  => form => {
+	csrf_token	=> CSRF_TOKEN,
+	confirm => "rm -rf $username",
+})->status_is(200);
+like $messages, qr{Deleted user: $username};
+
+subtest 'account_delete database' => sub {
+	ok ! $user->read_user({ key => 'username', username => $username }), 'account_delete deletes user from database';
+};
+
+$t->get_ok($app->url_for('list_settings') => { Host => $user_domain })->status_is(403);
 
 done_testing;

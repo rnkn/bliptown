@@ -7,7 +7,6 @@ use lib path(THIS_DIR, '../../lib');
 sub send_message {
 	my ($self, $args) = @_;
 	my $command		= $args->{command}	// '';
-	my $username	= $args->{username} // '';
 	my $hash		= $args->{hash}		// '';
 
 	my @git_log = ({
@@ -30,6 +29,7 @@ sub send_message {
     });
 
 	my $system_user		= $args->{system_user}	// '';
+	my $username		= $args->{username}		// '';
 	my $email			= $args->{email}		// '';
 	my $filenames		= $args->{filenames}	// [ qw(foo bar baz) ];
 	my $filename		= $args->{filename}		// 'foo';
@@ -46,11 +46,12 @@ sub send_message {
 	}
 
 	my %responses = (
-		'write_blob'				=> "Wrote file: $filename",
-		'update_file'				=> "Updated file: $filename",
-		'rename_files'				=> $rename_res,
-		'delete_files'				=> $delete_res,
-		'make_directory'			=> "Created directory: $filename",
+		'write_blob'		=> "Wrote file: $filename",
+		'update_file'		=> "Updated file: $filename",
+		'rename_files'		=> $rename_res,
+		'delete_files'		=> $delete_res,
+		'make_directory'	=> "Created directory: $filename",
+		'user_delete'		=> "Deleted user: $username",
 	);
 
 	my @git_hash_commands = qw(git_log_file git_show_diff git_checkout_file);

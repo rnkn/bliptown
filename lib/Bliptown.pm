@@ -637,6 +637,7 @@ EOF
 	$protected->get('/_files/*catchall')->to(controller => 'Files', action => 'list_files', catchall => '')->name('list_files');
 
 	$protected->under($block_demo)->post('/_settings')->to(controller => 'Settings', action => 'save_settings')->name('save_settings');
+	$protected->under($block_demo)->post('/_delete_account')->to(controller => 'Users', action => 'delete_account')->name('delete_account');
 	$protected->get('/_settings')->to(controller => 'Settings', action => 'list_settings')->name('list_settings');
 
 	$protected->get('/_stats')->to(controller => 'Analytics', action => 'render_stats')->name('render_stats');
@@ -723,8 +724,8 @@ and credentials. The server runs NetBSD.
 =item * Privileged filesystem operations are not done directly in
   controllers. They go through F<bin/bliptown_helper>, an inetd(8)
   service listening on 127.0.0.1:9000, over a TCP socket using JSON
-  (C<Model::IPC>). Allowed commands: C<write_blob>, C<update_file>,
-  C<rename_files>, C<delete_files>, C<make_directory>,
+  (C<Model::IPC>). Allowed commands: C<user_delete>, C<write_blob>,
+  C<update_file>, C<rename_files>, C<delete_files>, C<make_directory>,
   C<download_site>.
 
 =item * Markdown page rendering is handled by C<Model::Page>, which combines

@@ -59,6 +59,39 @@ sub user_join {
 	return $c->redirect_to($redirect);
 }
 
+sub delete_account {
+	my $c = shift;
+	my $username = $c->session('username');
+	return $c->reply->not_found unless $username;
+	my $confirm = $c->param('confirm');
+	return $c->reply->not_found unless $confirm;
+
+	unless ($confirm eq "rm -rf $username") {
+		$c->flash(info => "Invalid confirmation");
+		return $c->redirect_to('list_settings');
+	}
+
+	my $res = $c->ipc->send_message({
+		command => 'user_delete',
+		system_user => 'root',
+		username => $username,
+	});
+	return $c->reply->exception($res->{error}) if $res->{error};
+	$c->log->info($res->{info});
+
+	my $ok = $c->user->delete_user({
+		key => 'username',
+		username => $username,
+	});
+	return $c->reply->exception("Failed to delete user from database: $username") unless $ok;
+
+	$c->session(expires => 1);
+	return $c->render(
+		format => 'txt',
+		text => 'You account has been deleted. Sorry to see you go!'
+	);
+}
+
 sub generate_login {
 	my $c = shift;
 	my $username = $c->param('username');
