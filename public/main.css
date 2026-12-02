@@ -180,7 +180,7 @@ textarea {
 	max-width: 100%;
 }
 
-textarea, input {
+pre, code, textarea, input {
 	font-family: var(--monospace-font);
 	font-size: 14px;
 }
