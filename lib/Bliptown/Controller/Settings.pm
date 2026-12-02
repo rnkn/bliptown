@@ -41,7 +41,8 @@ sub save_settings {
 
 	$c->user->update_user({ username => $username, %$params });
 
-	return $c->redirect_to($c->url_for('render_page'));
+	$c->flash(info => "Settings saved");
+	return $c->redirect_to($c->url_for('list_settings'));
 }
 
 return 1;
