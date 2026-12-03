@@ -14,6 +14,58 @@ die "$0 must be run as root" unless $> == 0;
 
 my $safe_hash_regex = qr/^[0-9a-f]{7,40}$/;
 
+sub user_add {
+	my $payload = shift;
+	my $username = $payload->{username};
+	my $data_home = $payload->{data_home};
+
+	system('useradd', '-m', $username) == 0
+		or die "Cannot create user: $username ($?)";
+
+	my $user_path = path($data_home, 'users', $username);
+	my $repo_path = path($data_home, 'repos', "$username.git");
+	my $skel_repo = path($data_home, 'repos', 'skel.git');
+
+	system('git', '--work-tree', $user_path, 'clone', $skel_repo, $repo_path) == 0
+		or die "Failed to clone initial repository: $skel_repo ($?)";
+	my $hash = `git --git-dir '$repo_path' --work-tree '$user_path' commit-tree HEAD^{tree} -m 'Initial'`;
+	$hash = trim $hash;
+	die "Invalid commit hash: $hash" unless $hash =~ $safe_hash_regex;
+	system('git', '--git-dir', $repo_path, '--work-tree', $user_path, 'reset', '-q', '--hard', $hash) == 0
+		or die "Failed to reset repository history: ($?)";
+
+	system('chown', '-R', "$username:users", $user_path) == 0
+		or die "Cannot set ownereship of user site directory: $user_path ($?)";
+	system('chown', '-R', "$username:bliptown", $repo_path) == 0
+		or die "Cannot set ownereship of user repository: $repo_path ($?)";
+	system('chmod', '-R', "o-rwx", $repo_path) == 0
+		or die "Cannot set permissions on user repository: $repo_path ($?)";
+
+	my $index = path($user_path, 'index.md');
+	my $content = <<'EOF';
+---
+title: Home
+layout: one-column
+---
+Welcome to your new site.
+EOF
+	$index->spew($content, 'UTF-8');
+
+	my @stats = getpwnam($username);
+	my $user_home = $stats[7] or die "Cannot get user home directory: $username ($!)";
+	my $site_link = path($user_home, 'site');
+	my $repo_link = path($user_home, 'site.git');
+
+	system('ln', '-s', $user_path, $site_link) == 0
+		or die "Cannot link site directory: $site_link ($?)";
+	system('ln', '-s', $repo_path, $repo_link) == 0
+		or die "Cannot link repository: $repo_link ($?)";
+	system('chown', '-Rh', "$username:users", $user_home) == 0
+		or die "Cannot set ownership of user home directory: $user_home";
+
+	return "Created user: $username";
+}
+
 sub user_delete {
 	my $payload = shift;
 	my $username = $payload->{username};
@@ -280,6 +332,7 @@ my %allowed_commands = (
 	git_checkout_file	=> { func => \&git_checkout_file,	fields => [qw(system_user filename hash)] },
 	download_site		=> { func => \&download_site,		fields => [qw(system_user)] },
 	user_delete			=> { func => \&user_delete,			fields => [qw(system_user username)] },
+	user_add			=> { func => \&user_add,			fields => [qw(system_user username)] },
 );
 
 my $req_json;

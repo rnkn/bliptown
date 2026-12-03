@@ -1,25 +1,17 @@
 package Bliptown::Model::User;
 use Mojo::Base -base;
+use List::Util qw(all);
 
 has 'db';
-has 'customer';
 
 sub create_user {
 	my ($self, $args) = @_;
-	my $username = $args->{username};
-	my $email = $args->{email};
-
-	my $customer = $self->customer->create_customer({
-		username => $username,
-		email => $email,
-	});
-	my $customer_id = $customer->{id};
+	return unless all { $args->{$_} } qw(username pending_email);
 
 	my $ok = $self->db->insert(
 		'users', {
-			username => $username,
-			email => $email,
-			customer_id => $customer_id,
+			username => $args->{username},
+			pending_email => $args->{pending_email},
 		}
 	);
 	warn unless $ok;
@@ -28,28 +20,29 @@ sub create_user {
 
 sub read_user {
 	my ($self, $args) = @_;
-	my $key = $args->{key};
-	return unless $key;
+	my $key = $args->{key} or return;
+	return unless $args->{$key};
+
 	my $user_rec = $self->db->select(
-		'users', undef, { $key => $args->{$key} }
+		['users', [-left => 'subscriptions', customer_id => 'customer_id']],
+		undef, { $key => $args->{$key} }
 	)->hash;
 	return unless $user_rec;
-	$user_rec->{custom_domain} = '' if $user_rec->{custom_domain} &&
-		$user_rec->{custom_domain} eq 'NULL';
+
+	for my $key (keys %{$user_rec}) {
+		$user_rec->{$key} = undef if $user_rec->{$key} && $user_rec->{$key} eq 'NULL';
+	}
+
 	return $user_rec;
 }
 
 sub update_user {
 	my ($self, $args) = @_;
-	my $username = $args->{username};
-	my $user_rec = $self->read_user({
-		key => 'username',
-		username => $username,
-	});
+	my $username = $args->{username} or return;
 
 	my %values;
-	my %keys_null		= map { $_ => 1 } qw();
-	my %keys_not_null	= map { $_ => 1 } qw(email);
+	my %keys_null		= map { $_ => 1 } qw(email pending_email);
+	my %keys_not_null	= map { $_ => 1 } qw(customer_id);
 	my %keys_int		= map { $_ => 1 } qw();
 
 	foreach my $key (keys %$args) {
@@ -77,18 +70,8 @@ sub update_user {
 sub delete_user {
 	my ($self, $args) = @_;
 	my $username = $args->{username} or return;
-	my $user_rec = $self->read_user({
-		key => 'username',
-		username => $username,
-	});
-	my $customer_id = $user_rec->{customer_id};
-
-	$self->customer->delete_customer({
-		customer_id => $customer_id,
-	});
-
-	$self->db->delete('users', { username => $username });
-	return 1;
+	my $ok = $self->db->delete('users', { username => $username });
+	return 1 if $ok;
 }
 
 return 1;

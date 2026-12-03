@@ -16,8 +16,9 @@ use Bliptown::Model::Page;
 use Bliptown::Model::Metadata;
 use Bliptown::Model::Mustache;
 use Bliptown::Model::DNS;
-use Bliptown::Model::Customer;
-use Bliptown::Model::Checkout;
+use Bliptown::Model::CustomerPortal;
+use Bliptown::Model::Subscription;
+use Bliptown::Model::Webhook;
 use Bliptown::Model::IPC;
 use Bliptown::Model::Email;
 use Bliptown::Model::Token;
@@ -64,26 +65,37 @@ sub startup {
 			iso			=> '%F',
 		},
 		csp_default =>
-		  q{default-src 'self'; }
-		. q{object-src 'none'; }
-		. q{base-uri 'none'; }
-		. q{frame-ancestors 'none'; }
-		. q{form-action 'self'; }
-		. q{img-src 'self'; }
-		. q{style-src 'self'; }
-		. q{script-src 'self'; }
-		. q{connect-src 'self'; },
+		  q{ default-src 'self'; }
+		. q{ object-src 'none'; }
+		. q{ base-uri 'none'; }
+		. q{ frame-ancestors 'none'; }
+		. q{ form-action 'self'; }
+		. q{ img-src 'self'; }
+		. q{ style-src 'self'; }
+		. q{ script-src 'self'; }
+		. q{ connect-src 'self'; },
 		csp_pages =>
-		  q{default-src 'self'; }
-		. q{object-src 'none'; }
-		. q{base-uri 'none'; }
-		. q{frame-ancestors blip.town staging-blip.town; }
-		. q{img-src 'self' https:; }
-		. q{font-src 'self' https:; }
-		. q{style-src 'self' 'unsafe-inline' https:; }
-		. q{script-src 'self'; }
-		. q{frame-src 'self' https:; }
-		. q{connect-src 'self'; },
+		  q{ default-src 'self'; }
+		. q{ object-src 'none'; }
+		. q{ base-uri 'none'; }
+		. q{ frame-ancestors blip.town staging-blip.town; }
+		. q{ img-src 'self' https:; }
+		. q{ font-src 'self' https:; }
+		. q{ style-src 'self' 'unsafe-inline' https:; }
+		. q{ script-src 'self'; }
+		. q{ frame-src 'self' https:; }
+		. q{ connect-src 'self'; },
+		csp_paddle =>
+		  q{ default-src 'self'; }
+		. q{ object-src 'none'; }
+		. q{ base-uri 'none'; }
+		. q{ frame-ancestors 'none'; }
+		. q{ form-action 'self'; }
+		. q{ img-src 'self'; }
+		. q{ frame-src 'self' https://sandbox-buy.paddle.com https://buy.paddle.com; }
+		. q{ style-src 'self' 'unsafe-inline' https://sandbox-cdn.paddle.com https://cdn.paddle.com; }
+		. q{ script-src 'self' 'unsafe-inline' https://sandbox-cdn.paddle.com https://cdn.paddle.com; }
+		. q{ connect-src 'self' https://paddle.com; },
 	);
 
 	if ($app->mode eq 'production') {
@@ -203,19 +215,19 @@ EOF
 	);
 
 	$app->helper(
-		customer => sub {
+		customer_portal => sub {
 			my $c = shift;
-			return Bliptown::Model::Customer->new(
+			return Bliptown::Model::CustomerPortal->new(
 				util => $c->util,
 			);
 		}
 	);
 
 	$app->helper(
-		checkout => sub {
+		subscription => sub {
 			my $c = shift;
-			return Bliptown::Model::Checkout->new(
-				util => $c->util,
+			return Bliptown::Model::Subscription->new(
+				db => $c->db,
 			);
 		}
 	);
@@ -558,6 +570,7 @@ EOF
 
 	my $r = $app->routes;
 
+	$r->post('/_join')->to(controller => 'Users', action => 'user_join')->name('user_join');
 	$r->post('/_login')->to(controller => 'Users', action => 'generate_login')->name('generate_login');
 	$r->post('/_logout')->to(controller => 'Users', action => 'generate_logout')->name('generate_logout');
 	$r->get('/_logout')->to(controller => 'Users', action => 'user_logout')->name('user_logout');
@@ -601,6 +614,15 @@ EOF
 		}
 
 		if ($username && $username eq $req_username) {
+			my $route_name = $c->match->endpoint->name;
+			unless ($route_name && ($route_name eq 'list_settings' || $route_name eq 'save_settings')) {
+				my $status = $c->get_user_rec->{status};
+				my $scheduled_change = $c->get_user_rec->{scheduled_change_at};
+				unless ($status && $status eq 'active') {
+					$c->flash(info => 'Please subscribe first');
+					return $c->redirect_to('list_settings');
+				}
+			}
 			return 1;
 		}
 		else {
@@ -660,7 +682,7 @@ EOF
 
 	$protected->get('/_stats')->to(controller => 'Analytics', action => 'render_stats')->name('render_stats');
 
-	$protected->under($block_demo)->get('/_billing')->to(controller => 'Users', action => 'billing_session')->name('billing_session');
+	$protected->under($block_demo)->get('/_paddle')->to(controller => 'Settings', action => 'new_customer_portal')->name('new_customer_portal');
 
 	$r->post('/_forms/:form')->to(controller => 'Forms', action => 'submit_form')->name('submit_form');
 

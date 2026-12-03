@@ -30,7 +30,8 @@ die 'BLIPTOWN_SENDMAIL_PATH not defined'		unless defined $ENV{BLIPTOWN_SENDMAIL_
 
 die 'BLIPTOWN_CDN_API_HOST not defined'			unless defined $ENV{BLIPTOWN_CDN_API_HOST};
 die 'BLIPTOWN_CDN_API_KEY not defined'			unless defined $ENV{BLIPTOWN_CDN_API_KEY};
-die 'BLIPTOWN_STRIPE_API_KEY not defined'		unless defined $ENV{BLIPTOWN_STRIPE_API_KEY};
-die 'BLIPTOWN_STRIPE_PRICE_ID not defined'		unless defined $ENV{BLIPTOWN_STRIPE_PRICE_ID};
+die 'BLIPTOWN_PADDLE_API_HOST not defined'		unless defined $ENV{BLIPTOWN_PADDLE_API_HOST};
+die 'BLIPTOWN_PADDLE_API_KEY not defined'		unless defined $ENV{BLIPTOWN_PADDLE_API_KEY};
+die 'BLIPTOWN_PADDLE_WEBHOOK_KEY not defined'	unless defined $ENV{BLIPTOWN_PADDLE_WEBHOOK_KEY};
 
 Mojolicious::Commands->start_app('Bliptown');

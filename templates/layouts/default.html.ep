@@ -22,6 +22,23 @@
 		% }
 		% }
 		<script src="/main.js" defer></script>
+		% if ($paddle) {
+		<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+		% if (app->mode eq 'production') {
+		<script type="text/javascript">
+			Paddle.Initialize({
+				token: "live_7f7fb955917065d4dbccd7595ba"
+			});
+		</script>
+		% } else {
+		<script type="text/javascript">
+			Paddle.Environment.set("sandbox");
+			Paddle.Initialize({
+				token: "test_d1654470d85349f9af24451974d",
+			});
+		</script>
+		% }
+		% }
 	</head>
 	<body>
 		<input type="radio" id="drawer-switch-join" name="drawer-switch" hidden>
@@ -54,9 +71,9 @@
 			% } else {
 			<div id="join" class="panel">
 				<form id="join-credentials" method="POST" action="<%= url_for('user_join')->query(back_to => url_for) %>">
-					<input type="text" placeholder="username" pattern="[a-zA-Z][a-zA-Z0-9_\-]*" name="username" maxlength="31" required disabled>
-					<input type="email" placeholder="email" name="email" maxlength="254" required disabled>
-					<button type="submit" disabled>Join</button>
+					<input type="text" placeholder="username" pattern="[a-zA-Z][a-zA-Z0-9_\-]*" name="username" maxlength="31" required>
+					<input type="email" placeholder="email" name="email" maxlength="254" required>
+					<button type="submit">Join</button>
 				</form>
 				<label id="drawer-switch-login" class="switch" for="drawer-switch-login">Login</label>
 			</div>

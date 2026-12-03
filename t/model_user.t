@@ -8,12 +8,8 @@ use BliptownTest qw(create_app);
 my $app = create_app;
 
 my $util = Bliptown::Model::Util->new;
-my $customer = Bliptown::Model::Customer->new(
-	util => $util,
-);
 my $user = Bliptown::Model::User->new(
 	db => $app->db,
-	customer => $customer,
 );
 
 subtest 'create_user' => sub {
@@ -34,7 +30,6 @@ subtest 'read_user by username' => sub {
 	ok $user_rec, 'read_user finds user by username';
 	is $user_rec->{username}, 'newuser', 'read_user username matches';
 	is $user_rec->{email}, 'newuser@example.com', 'read_user email matches';
-	ok $user_rec->{customer_id}, 'read_user customer_id is set';
 };
 
 subtest 'read_user by email' => sub {

@@ -59,6 +59,25 @@ document.querySelectorAll('.js-clipboard pre').forEach((pre) => {
     });
 });
 
+const paddleButton = document.querySelector('button#paddle');
+
+paddleButton?.addEventListener('click', (e) => {
+	Paddle.Checkout.open({
+		items: [
+			{
+				priceId: paddleButton.dataset.priceId,
+				quantity: 1,
+			}
+		],
+		customer: {
+			email: paddleButton.dataset.customerEmail,
+		},
+		settings: {
+			allowLogout: false
+		},
+    });
+});
+
 const uploadForm = document.querySelector('#upload');
 
 uploadForm?.addEventListener('submit', (e) => {

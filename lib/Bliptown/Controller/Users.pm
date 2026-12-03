@@ -2,61 +2,35 @@ package Bliptown::Controller::Users;
 use Mojo::Base 'Mojolicious::Controller';
 use Mojo::File qw(path);
 
-sub validate_user {
-	my ($c, $args) = @_;
-	my $v = $c->validation;
-	$v->required($args->{username})->like(q/[a-zA-Z][a-zA-Z0-9_-]*$/)->size(1,31);
-	$v->required($args->{email})->like(q/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)->size(1,254);
-	$v->required($args->{password})->size(8,256);
-	return 1 unless $v->has_error;
-}
-
 sub user_join {
 	my $c = shift;
-	my $email = $c->param('email') || '';
 	my $username = $c->param('username') || '';
-	my $password = $c->param('password') || '';
+	my $email = $c->param('email') || '';
 	my $redirect = $c->param('back_to') || '/';
 
-	my %creds = (
-		email => $email,
-		username => $username,
-		password => $password
-	);
-	unless ($c->validate_user(\%creds)) {
+	my $v = $c->validation;
+	my $username_ok = $v->required('username')->like(q/^[a-zA-Z][a-zA-Z0-9_-]*$/)->size(1,31)->param;
+	my $email_ok = $v->required('email')->like(q/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)->size(1,254)->param;
+
+	unless ($username_ok && $email_ok) {
 		$c->flash(info => 'Invalid credentials');
 		return $c->redirect_to($redirect);
 	}
 
-	if ($c->user->read_user({ key => 'username', username => $username })) {
+	my $user_rec = $c->user->read_user({ key => 'username', username => $username });
+	if ($user_rec) {
 		$c->flash(info => 'Username already in use');
-		return $c->redirect_to($redirect);
-	}
-
-	if ($c->user->read_user({ key => 'email', email => $email })) {
-		$c->flash(info => 'Account with that email already exists');
 		return $c->redirect_to($redirect);
 	}
 
 	my $ok = $c->user->create_user({
 		username => $username,
-		email => $email,
-		password => $password,
+		pending_email => $email,
 	});
-
 	return $c->reply->exception("Failed to create user in database: $username")
 		unless $ok;
 
-	my $res = $c->ipc->send_message({
-		command => 'add_user',
-		system_user => 'root',
-		username => $username,
-	});
-
-	return $c->reply->exception($res->{error}) if $res->{error};
-	$c->log->debug($res->{info});
-
-	return $c->redirect_to($redirect);
+	return $c->generate_login;
 }
 
 sub delete_account {
@@ -88,14 +62,14 @@ sub delete_account {
 	$c->session(expires => 1);
 	return $c->render(
 		format => 'txt',
-		text => 'You account has been deleted. Sorry to see you go!'
+		text => 'Your account has been deleted. Sorry to see you go!'
 	);
 }
 
 sub generate_login {
 	my $c = shift;
 	my $username = $c->param('username');
-	my $redirect = $c->param('back_to') // '/';
+	my $redirect = $c->param('back_to') || '/';
 	unless ($username) {
 		return $c->render(
 			status => 403,
@@ -109,12 +83,12 @@ sub generate_login {
 		return $c->redirect_to($redirect);
 	}
 
-	my $user = $c->user->read_user({
+	my $user_rec = $c->user->read_user({
 		key => 'username',
 		username => $username,
 	});
 
-	unless ($user) {
+	unless ($user_rec) {
 		return $c->render(
 			status => 404,
 			format => 'txt',
@@ -138,11 +112,11 @@ sub generate_login {
 		};
 	}
 
-	my $email = $user->{email};
+	my $email = $user_rec->{pending_email} || $user_rec->{email};
 	return $c->reply->exception("No email associated with username $username") unless $email;
 
-	my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username, '_domains.txt');
-	my $custom_domain = -f $path ? $c->util->read_file_line($path) : '';
+	my @custom_domains = $c->get_user_custom_domains($username);
+	my $custom_domain = $custom_domains[0] if @custom_domains;
 
 	$c->email->send_magic_link({
 		username => $username,
@@ -175,7 +149,21 @@ sub user_auth {
 	}
 
 	my $username = $token_rec->{username};
+
+	my $user_rec = $c->user->read_user({
+		key => 'username',
+		username => $username,
+	});
+
 	my $custom_domain = $token_rec->{custom_domain};
+
+	if (my $pending_email = $user_rec->{pending_email}) {
+		$c->user->update_user({
+			username => $username,
+			pending_email => undef,
+			email => $pending_email,
+		});
+	}
 
 	my $next_host;
 	if ($custom_domain) {
@@ -259,23 +247,6 @@ sub user_logout {
 		path => $c->url_for('user_logout'),
 	});
 	return $c->redirect_to($url);
-}
-
-sub billing_session {
-	my $c = shift;
-	my $customer_id = $c->param('customer_id');
-
-	my $billing_session = $c->customer->create_billing_session({
-		customer_id => $customer_id
-	});
-	return $c->reply->exception("Cannot create billing sessions for customer_id $customer_id")
-		unless $billing_session;
-
-	my $billing_portal_url = $billing_session->{url};
-	return $c->reply->exception("Cannot create billing portal URL for customer_id $customer_id")
-		unless $billing_portal_url;
-
-	return $c->redirect_to($billing_portal_url);
 }
 
 return 1;

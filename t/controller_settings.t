@@ -13,12 +13,8 @@ my $app			= create_app;
 my $messages	= $app->log->capture('debug');
 
 my $util		= Bliptown::Model::Util->new;
-my $customer	= Bliptown::Model::Customer->new(
-	util => $util,
-);
 my $user		= Bliptown::Model::User->new(
 	db => $app->db,
-	customer => $customer,
 );
 
 $ENV{BLIPTOWN_DATA_HOME} = tempdir->realpath;
@@ -55,10 +51,12 @@ $t->post_ok($app->url_for('delete_account') => { Host => $user_domain }  => form
 $t->get_ok($app->url_for('list_settings') => { Host => $user_domain })->status_is(200)
 	->text_is('dialog#toast p', "Invalid confirmation");
 
+$user->update_user({ username => $username, subscription_canceled => 1 });
+
 $t->post_ok($app->url_for('delete_account') => { Host => $user_domain }  => form => {
 	csrf_token	=> CSRF_TOKEN,
 	confirm => "rm -rf $username",
-})->status_is(200);
+})->status_is(200)->content_like(qr/Your account has been deleted/);
 like $messages, qr{Deleted user: $username};
 
 subtest 'account_delete database' => sub {

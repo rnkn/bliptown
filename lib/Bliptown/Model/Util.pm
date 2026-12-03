@@ -20,14 +20,13 @@ sub format_human_size {
 	}
 }
 
-sub create_stripe_url {
+sub create_paddle_url {
 	my ($self, $path) = @_;
 	return unless $path;
 	my $url = Mojo::URL->new;
 	$url->scheme('https');
-	$url->host('api.stripe.com');
+	$url->host($ENV{BLIPTOWN_PADDLE_API_HOST});
 	$url->path($path);
-	$url->userinfo($ENV{BLIPTOWN_STRIPE_API_KEY} . ':');
 	return $url;
 }
 

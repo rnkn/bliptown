@@ -1,6 +1,6 @@
 % layout 'default';
 % my $username = session('username');
-% my $disabled = $username eq 'demo' ? 'disabled' : '';
+% my $demo_disabled = $username eq 'demo' ? 'disabled' : '';
 <nav class="backstage">
 	<header>
 		<h1><%= $page_title %></h1>
@@ -22,7 +22,7 @@
 				</li>
 				<li class="row">
 					<label class="cell name" for="email">Email</label>
-					<input class="cell" id="email" type="email" name="email" value="<%= $email %>" <%= $disabled %>>
+					<input class="cell" id="email" type="email" name="pending_email" value="<%= $email %>" <%= $demo_disabled %>>
 				</li>
 				<li class="row">
 					<span>
@@ -37,25 +37,32 @@
 					</span>
 				</li>
 			</ul>
-			<button type="submit" <%= $disabled %>>Submit</button>
+			<button type="submit" <%= $demo_disabled %>>Submit</button>
 		</form>
 		<hr>
+		% if ($customer_id && ! $demo_disabled) {
 		<ul class="table">
 			<li class="row">
-				% unless($disabled) {
-				<a href="<%= url_for('billing_session')->query(customer_id => $customer_id) %>" target="_blank">Manage subscription and payment details</a>
-				% }
+				<a href="<%= url_for('new_customer_portal')->query(customer_id => $customer_id) %>" target="_blank">Manage subscription and payment details</a>
 			</li>
 		</ul>
-		<button popovertarget="delete-popover" <%= $disabled %>>Delete Account</button>
+		% }
+		% unless ($subscription_status eq 'active') {
+		<button id="paddle" data-price-id="<%= $paddle_price_id %>" data-customer-email="<%= $email %>" <%= $demo_disabled %>>Subscribe</button>
+		% }
+		<button popovertarget="delete-popover" <%= $demo_disabled %>>Delete Account</button>
 		<dialog id="delete-popover" class="modal" popover>
-			<p>Really delete your account?</p>
+			% unless ($subscription_status eq 'active') {
+			<p>Really delete all of your account data?</p>
 			<form method="POST" id="delete-account" action="<%= url_for('delete_account') %>">
 				<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 				<p>To confirm, enter <code>rm -rf <%= $username %></code></p>
 				<input type="text" id="delete-account-confirm" name="confirm" pattern="rm -rf <%= $username %>" required>
 				<button type="submit" class="warning">Delete</button>
 			</form>
+			% } else {
+			<p>Please cancel your subscription first.</p>
+			% }
 		</dialog>
 	</div>
 </main>

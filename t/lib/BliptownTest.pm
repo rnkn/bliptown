@@ -43,6 +43,8 @@ sub create_db {
 			username => 'testuser',
 			email => 'testuser@example.com',
 			customer_id => 'cus_VCdpxcHMhvORXo',
+			subscription_active => 1,
+			subscription_canceled => 0,
 		}
 	);
 	return $db;
