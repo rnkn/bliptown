@@ -605,7 +605,7 @@ EOF
 	my $block_demo = sub {
 		my $c = shift;
 		my $username = $c->session('username') // '';
-		if ($username eq $ENV{BLIPTOWN_DEMO_USER}) {
+		if ($username eq 'demo') {
 			$c->render(
 				status => 403,
 				format => 'txt',
@@ -894,8 +894,8 @@ list.
   REST API credentials and subscription price (C<Model::Checkout>,
   C<Model::Customer>).
 
-=item * C<BLIPTOWN_DEMO_USER>: the restricted demo account, blocked from
-  destructive actions.
+=item * C<demo>: the restricted demo account, blocked from destructive
+  actions.
 
 =item * C<BLIPTOWN_THEME_USER>: the account serving shared theme CSS.
 

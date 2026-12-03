@@ -71,8 +71,8 @@ sub generate_login {
 		);
 	}
 
-	if ($username eq $ENV{BLIPTOWN_DEMO_USER}) {
-		$c->session(username => $ENV{BLIPTOWN_DEMO_USER});
+	if ($username eq 'demo') {
+		$c->session(username => 'demo');
 		return $c->redirect_to($redirect);
 	}
 

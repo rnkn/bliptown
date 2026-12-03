@@ -1,5 +1,6 @@
 % layout 'default';
-% my $disabled = session('username') eq $ENV{BLIPTOWN_DEMO_USER} ? 'disabled' : '';
+% my $username = session('username');
+% my $disabled = $username eq 'demo' ? 'disabled' : '';
 % my $render_exts_re = join '|', @{$c->app->config->{render_exts}};
 <nav class="backstage">
 	<header>

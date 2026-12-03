@@ -13,7 +13,9 @@ my $t		= create_test;
 my $app		= create_app;
 
 $ENV{BLIPTOWN_DATA_HOME} = tempdir->realpath;
-$ENV{BLIPTOWN_DEMO_USER} = 'demo';
+
+my $username = 'alice';
+my $user_path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username)->make_path;
 
 $app->email->{sent} = [];
 
@@ -22,10 +24,8 @@ $t->post_ok($app->url_for('generate_login') => { Host => $ENV{BLIPTOWN_DOMAIN} }
 	->content_like(qr/Check your email for a login link/);
 
 subtest 'generate_login' => sub {
-	is $app->email->{sent}[0]{username}, 'testuser', 'send_magic_link received the username';
+	is $app->email->{sent}->[0]->{username}, 'testuser', 'send_magic_link received the username';
 };
-
-my $username = 'alice';
 
 my $token = $app->token->create_login_token({
 	username => $username,
