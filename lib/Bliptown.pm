@@ -30,7 +30,6 @@ sub startup {
 	$app->log->debug("Creating worker health file '$health_file'");
 
 	$app->config(
-		reverse_proxy => $app->mode eq 'production' ? 1 : 0,
 		app_log_priority => {
 			trace	=> 'local1.debug',
 			debug	=> 'local1.debug',

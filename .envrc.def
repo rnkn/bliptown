@@ -1,4 +1,8 @@
 # -*- mode: sh -*-
+export MOJO_MODE=
+export MOJO_LISTEN=
+export MOJO_REVERSE_PROXY=
+
 export BLIPTOWN_SECRET_OLD=
 export BLIPTOWN_SECRET_NEW=
 export BLIPTOWN_HEALTH_FILE=
