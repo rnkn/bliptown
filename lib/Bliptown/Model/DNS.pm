@@ -33,22 +33,4 @@ sub check_domain_txt {
 	return $txt_valid;
 }
 
-sub check_domain_ipv4 {
-	my ($self, $domain) = @_;
-	my $ipv4_expected = NetAddr::IP->new($ENV{BLIPTOWN_IPV4});
-	my @rr = rr($domain, 'A');
-	return unless @rr;
-	my $ipv4_valid = any { $_->type eq 'A' && NetAddr::IP->new($_->address) == $ipv4_expected } @rr;
-	return $ipv4_valid;
-}
-
-sub check_domain_ipv6 {
-	my ($self, $domain) = @_;
-	my $ipv6_expected = NetAddr::IP->new($ENV{BLIPTOWN_IPV6});
-	my @rr = rr($domain, 'AAAA');
-	return unless @rr;
-	my $ipv6_valid = any { $_->type eq 'AAAA' && NetAddr::IP->new($_->address) == $ipv6_expected } @rr;
-	return $ipv6_valid;
-}
-
 return 1;
