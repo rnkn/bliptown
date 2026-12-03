@@ -13,6 +13,7 @@ my $contact_form = <<'EOF';
 	<input type="text" placeholder="name" name="name"/>
 	<input type="email" placeholder="email" name="email"/>
 	<textarea placeholder="message" name="message"></textarea>
+	<input type="text" name="quicksand" hidden/>
 	<button type="submit">Submit</button>
 </form>
 EOF

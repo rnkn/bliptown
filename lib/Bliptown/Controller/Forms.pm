@@ -4,6 +4,17 @@ use Mojo::Template;
 
 sub submit_form {
 	my $c = shift;
+
+	my $quicksand = $c->param('quicksand');
+	if ($quicksand) {
+		$c->render(
+			status => 403,
+			format => 'txt',
+			text => '403 Forbidden: please do not access this page.'
+		);
+		return;
+	}
+
 	my $username = $c->get_req_username;
 	return $c->reply->not_found unless $username;
 

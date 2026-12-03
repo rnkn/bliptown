@@ -97,6 +97,8 @@ Hi <%= $recipient_name %>!
 
 You have received a message from your contact form.
 
+---
+
 Name: <%= $sender_name %>
 
 Email: <%= $sender_email_address %>
@@ -104,6 +106,8 @@ Email: <%= $sender_email_address %>
 Message:
 
 <%= $message %>
+
+---
 
 Kind regards,
 
