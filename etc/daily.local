@@ -78,16 +78,6 @@ if $production; then
 fi
 echo
 
-if $staging; then
-	echo "Syncing from production:"
-	ok=true
-	for d in /home/bliptown/users/ /home/bliptown/domains/ /var/db/bliptown/backups/; do
-		rsync -a --delete bliptown@blip.town:$d $d || ok=false
-	done
-	$ok && echo "Done" || echo "Failed"
-echo
-fi
-
 echo "Expunging database dead tokens:"
 ok=true
 now=$(date +%s)
