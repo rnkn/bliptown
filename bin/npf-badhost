@@ -129,9 +129,9 @@ close($out) or die "npf-badhost: close $tmp: $!\n";
 chmod(0644, $tmp);
 move($tmp, $blocklist) or die "npf-badhost: move $blocklist: $!\n";
 
-if (system('npfctl', 'table', 'blocklist', 'replace', $blocklist) != 0) {
+if (system('npfctl', 'table', 'badhost', 'replace', $blocklist) != 0) {
 	die "npf-badhost: npfctl failed\n";
 }
 
 my $n = scalar @entries;
-print "npf-badhost: $n entries loaded into <blocklist>\n";
+print "npf-badhost: $n entries loaded into <badhost>\n";
