@@ -18,7 +18,7 @@ sub generate_message_id {
 sub generate_magic_link_email {
 	my ($self, $args) = @_;
 	my $recipient_name = $args->{recipient_name} or return;
-	my $recipient_email_address = $args->{recipient_email_address} or return;
+	my $recipient_email = $args->{recipient_email} or return;
 	my $token = $args->{token} or return;
 
 	my $url = Mojo::URL->new;
@@ -30,7 +30,7 @@ sub generate_magic_link_email {
 
 	my %data = (
 		recipient_name => $recipient_name,
-		recipient_email_address => $recipient_email_address,
+		recipient_email => $recipient_email,
 		date => strftime("%a, %d %b %Y %H:%M:%S %z", localtime),
 		token => $token,
 		host => $ENV{BLIPTOWN_DOMAIN},
@@ -41,7 +41,7 @@ sub generate_magic_link_email {
 	my $template = Mojo::Template->new(vars => 1);
 	my $email_text = $template->render(<<'EOF', \%data);
 From: Bliptown Mayor <mayor@blip.town>
-To: <%= $recipient_name %> <<%= $recipient_email_address %>>
+To: <%= $recipient_name %> <<%= $recipient_email %>>
 Date: <%= $date %>
 Message-ID: <%= $message_id %>
 Subject: Your Bliptown login link
@@ -69,17 +69,17 @@ EOF
 sub send_contact_form {
 	my ($self, $args) = @_;
 	my $recipient_name = $args->{recipient_name} or return;
-	my $recipient_email_address = $args->{recipient_email_address} or return;
+	my $recipient_email = $args->{recipient_email} or return;
 	my $sender_name = $args->{sender_name} || '';
-	my $sender_email_address = $args->{sender_email_address} || '';
+	my $sender_email = $args->{sender_email} || '';
 	my $message = $args->{message} || '';
 
 	my %data = (
 		recipient_name => $recipient_name,
-		recipient_email_address => $recipient_email_address,
+		recipient_email => $recipient_email,
 		date => strftime("%a, %d %b %Y %H:%M:%S %z", localtime),
 		sender_name => $sender_name,
-		sender_email_address => $sender_email_address,
+		sender_email => $sender_email,
 		message => $message,
 		message_id => generate_message_id,
 	);
@@ -87,8 +87,8 @@ sub send_contact_form {
 	my $template = Mojo::Template->new(vars => 1);
 	my $content = $template->render(<<'EOF', \%data);
 From: Bliptown Mayor <mayor@blip.town>
-Reply-To: <%= $sender_name %> <<%= $sender_email_address %>>
-To: <%= $recipient_name %> <<%= $recipient_email_address %>>
+Reply-To: <%= $sender_name %> <<%= $sender_email %>>
+To: <%= $recipient_name %> <<%= $recipient_email %>>
 Date: <%= $date %>
 Message-ID: <%= $message_id %>
 Subject: You have received a message from your contact form
@@ -101,7 +101,7 @@ You have received a message from your contact form.
 
 Name: <%= $sender_name %>
 
-Email: <%= $sender_email_address %>
+Email: <%= $sender_email %>
 
 Message:
 
@@ -117,7 +117,7 @@ https://blip.town
 EOF
 
 	$self->send_email({
-		recipient => $recipient_email_address,
+		recipient => $recipient_email,
 		content => $content,
 	});
 }
@@ -125,7 +125,7 @@ EOF
 sub send_magic_link {
 	my ($self, $args) = @_;
 	my $username = $args->{username} or return;
-	my $email_address = $args->{email_address} or return;
+	my $email = $args->{email} or return;
 	my $custom_domain = $args->{custom_domain} // '';
 
 	my $token = $self->token->create_login_token({
@@ -136,12 +136,12 @@ sub send_magic_link {
 
 	my $content = $self->generate_magic_link_email({
 		recipient_name => $username,
-		recipient_email_address => $email_address,
+		recipient_email => $email,
 		token => $token,
 	});
 
 	$self->send_email({
-		recipient => "$email_address",
+		recipient => "$email",
 		content => $content,
 	});
 }

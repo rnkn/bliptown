@@ -146,7 +146,7 @@ sub generate_login {
 
 	$c->email->send_magic_link({
 		username => $username,
-		email_address => $email,
+		email => $email,
 		custom_domain => $custom_domain,
 	});
 	return $c->render(

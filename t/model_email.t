@@ -32,7 +32,7 @@ my $tk = $token->create_login_token({
 subtest 'generate_magic_link' => sub {
 	my $email_text = $email->generate_magic_link_email({
 		recipient_name => $username,
-		recipient_email_address => 'testuser@example.com',
+		recipient_email => 'testuser@example.com',
 		token => $tk,
 	});
 	

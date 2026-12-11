@@ -24,15 +24,15 @@ sub submit_form {
 	});
 	return $c->reply->exception("User not found: $username") unless $user_rec;
 
-	my $email_address = $user_rec->{email};
-	return $c->reply->exception("User email address not found: $username") unless $email_address;
+	my $email = $user_rec->{email};
+	return $c->reply->exception("User email address not found: $username") unless $email;
 
 	if ($c->param('form') eq 'contact') {
 		$c->email->send_contact_form({
 			recipient_name => $username,
-			recipient_email_address => $email_address,
+			recipient_email => $email,
 			sender_name => $c->param('name'),
-			sender_email_address => $c->param('email'),
+			sender_email => $c->param('email'),
 			message => $c->param('message'),
 		});
 	}
