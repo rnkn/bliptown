@@ -480,12 +480,24 @@ EOF
 		before_dispatch => sub {
 			my $c = shift;
 			my $req_url = $c->req->url->to_abs;
+
+			if ((url_unescape $req_url) =~ /[\x00-\x1F\x7F]/) {
+				$c->render(
+					status => 400,
+					format => 'txt',
+					text => '400 Bad Request: malformed URL characters.'
+				);
+				return;
+			}
+
 			my $host = $req_url->host;
 			return unless $host;
 			return if $host =~ /(?:^|\.)\Q$ENV{BLIPTOWN_DOMAIN}\E$/;
 			return if $host eq 'localhost';
+
 			my $username = $c->get_req_username;
 			return unless $username;
+
 			my @domains = $c->get_user_custom_domains($username);
 			return unless grep { $_ eq $host } @domains;
 			return if $host eq $domains[0];
@@ -532,15 +544,7 @@ EOF
 		}
 	);
 
-	my $r = $app->routes->under(sub {
-		my $c = shift;
-		my $path = $c->req->url->path;
-		if ($path =~ /[\x00-\x1F\x7F]/) {
-			$c->reply->not_found;
-			return;
-		}
-		return 1;
-	});
+	my $r = $app->routes;
 
 	$r->post('/_login')->to(controller => 'Users', action => 'generate_login')->name('generate_login');
 	$r->post('/_logout')->to(controller => 'Users', action => 'generate_logout')->name('generate_logout');
