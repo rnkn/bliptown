@@ -69,7 +69,7 @@ sub render_page {
 		return $c->reply->file($path);
 	}
 
-	my $defaults_path = path($c->app->static->paths->[0], 'defaults')->to_abs;
+	my $defaults_path = path($c->app->static->paths->[0], 'defaults')->realpath;
 	my $fallback_path = path($defaults_path, $slug);
 	if (-f $fallback_path && -r $fallback_path) {
 		my $fallback_realpath_bytes = eval { $fallback_path->realpath };
