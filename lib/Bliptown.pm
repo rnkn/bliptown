@@ -412,10 +412,12 @@ EOF
 					return $path_ext;
 				}
 
-				my $path_index = path($path, "index.$ext");
-				if (-f $path_index && -r $path_index) {
-					next unless index($path_index, $user_path) == 0;
-					return $path_index;
+			foreach my $ext ('html', 'md') {
+					my $path_index = path($path, "index.$ext");
+					if (-f $path_index && -r $path_index) {
+						next unless index($path_index, $user_path) == 0;
+						return $path_index;
+					}
 				}
 			}
 			return;
