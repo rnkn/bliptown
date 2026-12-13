@@ -177,22 +177,28 @@ sub user_auth {
 	my $username = $token_rec->{username};
 	my $custom_domain = $token_rec->{custom_domain};
 
-	$c->session(expiration => 30 * 24 * 60 * 60, username => $username);
-
 	my $next_host;
 	if ($custom_domain) {
 		if ($host eq $custom_domain) {
 			$c->token->delete_login_token({ token => $token });
+			return $c->redirect_to($redirect)
+				unless grep { $_ eq $custom_domain } $c->get_user_custom_domains($username);
+			$c->session(expiration => 30 * 24 * 60 * 60, username => $username);
 			return $c->redirect_to($redirect);
 		}
+		else {
+		$c->session(expiration => 30 * 24 * 60 * 60, username => $username);
 		$next_host = $host eq "$username.$ENV{BLIPTOWN_DOMAIN}" ?
 			$custom_domain : "$username.$ENV{BLIPTOWN_DOMAIN}";
+		}
 	}
 	elsif ($host eq "$username.$ENV{BLIPTOWN_DOMAIN}") {
 		$c->token->delete_login_token({ token => $token });
+		$c->session(expiration => 30 * 24 * 60 * 60, username => $username);
 		return $c->redirect_to($redirect);
 	}
 	else {
+		$c->session(expiration => 30 * 24 * 60 * 60, username => $username);
 		$next_host = "$username.$ENV{BLIPTOWN_DOMAIN}";
 	}
 
