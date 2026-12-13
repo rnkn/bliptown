@@ -381,7 +381,19 @@ EOF
 			return unless -f $path;
 			my $domain_re = qr/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 			my @domains = grep { $_ =~ $domain_re } split(/\n/, $path->slurp);
-			return @domains;
+
+			my @valid_domains;
+			foreach my $domain (@domains) {
+				my $domain_path = path($ENV{BLIPTOWN_DATA_HOME}, 'domains', $domain);
+				next unless -l $domain_path;
+				my $domain_realpath = eval { $domain_path->realpath };
+				next unless -d $domain_realpath;
+				my $owner = ${$domain_realpath}[-1];
+				next unless $owner eq $username;
+				push @valid_domains, $domain;
+			}
+
+			return @valid_domains;
 		}
 	);
 
