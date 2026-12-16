@@ -3,7 +3,6 @@ use Mojo::Base -base;
 use Mojo::URL;
 use Mojo::File qw(path);
 use Mojo::Util qw(trim);
-use Socket qw(AF_INET6 inet_pton);
 use POSIX qw(strftime);
 
 has 'user_path';
