@@ -37,17 +37,6 @@ window.addEventListener('pagehide', (e) => {
     }));
 });
 
-if (window.ScrollReveal) {
-	ScrollReveal().reveal('.scrollreveal section', {
-		duration: 1000,
-		distance: '4em'
-	});
-}
-
-if (window.baguetteBox) {
-	baguetteBox.run('.baguettebox p');
-}
-
 document.querySelectorAll('.js-clipboard pre').forEach((pre) => {
     const button = document.createElement('button');
     button.type = 'button';
