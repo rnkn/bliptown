@@ -80,8 +80,7 @@ echo
 
 echo "Expunging database dead tokens:"
 ok=true
-now=$(date +%s)
-sqlite3 /var/db/bliptown/users.db "DELETE FROM login_tokens WHERE expires < $now" || ok=false
+sqlite3 /var/db/bliptown/users.db "DELETE FROM login_tokens WHERE created_at < datetime('now', '-1 hour')" || ok=false
 $ok && echo "Done" || echo "Failed"
 echo
 
