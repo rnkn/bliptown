@@ -562,6 +562,7 @@ dialog.modal {
 	transform: translate(-50%, -50%);
 	min-width: 28em;
 	width: max-content;
+	max-width: 54em;
 }
 
 dialog.modal form input {
@@ -579,6 +580,10 @@ dialog.modal form input[type=file] {
 
 dialog.modal pre {
 	margin: 1em 0;
+}
+
+dialog.modal p:last-child {
+	margin-bottom: 0;
 }
 
 @keyframes delay-fade-out {
