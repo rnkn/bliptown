@@ -122,7 +122,7 @@ sub update_file {
 	my $worktree = path($payload->{data_home}, 'users', $user)->to_string;
 
 	if (index($filename, "$worktree/") == 0) {
-		system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '--', $filename) == 0
+		system('git', '--git-dir', $repo, '--work-tree', $worktree, 'add', '-f', '--', $filename) == 0
 			or die "Failed to add file to version control: $filename";
 	}
 
