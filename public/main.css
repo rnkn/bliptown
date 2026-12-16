@@ -185,6 +185,10 @@ pre, code, textarea, input {
 	font-size: 14px;
 }
 
+form.contact {
+	margin: 1em 0;
+}
+
 form.contact textarea {
 	display: block;
 	width: 100%;
