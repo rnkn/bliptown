@@ -162,6 +162,16 @@ sub user_auth {
 		});
 	}
 
+	unless ($c->get_user_path($username)) {
+		my $res = $c->ipc->send_message({
+			command => 'user_add',
+			system_user => 'root',
+			username => $username,
+		});
+		return $c->reply->exception($res->{error}) if $res->{error};
+		$c->log->debug($res->{info});
+	}
+
 	my $next_host;
 	if ($custom_domain) {
 		if ($host eq $custom_domain) {
