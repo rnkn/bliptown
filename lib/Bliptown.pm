@@ -326,15 +326,6 @@ EOF
 	);
 
 	$app->helper(
-		get_slug => sub {
-			my $slug = shift->req->url->path->to_string;
-			$slug = url_unescape $slug;
-			$slug =~ s{^/}{};
-			return $slug;
-		}
-	);
-
-	$app->helper(
 		get_user_rec => sub {
 			my $c = shift;
 			my $username = $c->session('username') or return;
