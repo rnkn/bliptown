@@ -3,6 +3,7 @@ use Mojo::Base 'Mojolicious';
 use Mojo::File qw(path);
 use Mojo::Util qw(url_unescape generate_secret encode);
 use Mojo::SQLite;
+use Mojo::UserAgent;
 use Mojo::Template;
 use IO::Pipe;
 use lib '.';
@@ -467,6 +468,13 @@ EOF
 			};
 		}
 	);
+
+	my $ua = Mojo::UserAgent->new;
+	my $url = $app->util->create_paddle_url('/settings/checkout-styles-overlay');
+	my $key = $ENV{BLIPTOWN_PADDLE_API_KEY};
+	$ua->patch($url, { 'Authorization' => "Bearer $key" }, json => {
+		primary_checkout_color => $ENV{BLIPTOWN_PADDLE_CHECKOUT_COLOR} || '#000000'
+	});
 
 	$app->defaults(
 		csp => $app->config->{csp_default},
