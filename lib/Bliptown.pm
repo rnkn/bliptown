@@ -238,7 +238,6 @@ EOF
 			my $c = shift;
 			return Bliptown::Model::User->new(
 				db => $c->db,
-				customer => $c->customer,
 			);
 		}
 	);
