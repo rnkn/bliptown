@@ -1,4 +1,5 @@
 % my $username = session('username') // '';
+% my $join_disabled = $ENV{BLIPTOWN_ENABLE_USER_JOIN} ? '' : 'disabled';
 % my $req_username = get_req_username() // '';
 % my $drawer_toggle_class = param('toggle') ? 'open' : '';
 % my $stylesheet = $theme ? "/_theme/$theme.css" : '/style.css';
@@ -71,9 +72,9 @@
 			% } else {
 			<div id="join" class="panel">
 				<form id="join-credentials" method="POST" action="<%= url_for('user_join')->query(back_to => url_for) %>">
-					<input type="text" placeholder="username" pattern="[a-zA-Z][a-zA-Z0-9_\-]*" name="username" maxlength="31" required>
-					<input type="email" placeholder="email" name="email" maxlength="254" required>
-					<button type="submit">Join</button>
+					<input type="text" placeholder="username" pattern="[a-zA-Z][a-zA-Z0-9_\-]*" name="username" maxlength="31" required <%= $join_disabled %>>
+					<input type="email" placeholder="email" name="email" maxlength="254" required <%= $join_disabled %>>
+					<button type="submit" <%= $join_disabled %>>Join</button>
 				</form>
 				<label id="drawer-switch-login" class="switch" for="drawer-switch-login">Login</label>
 			</div>
