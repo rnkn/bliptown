@@ -579,6 +579,7 @@ EOF
 		after_dispatch => sub {
 			my $c = shift;
 			$c->res->headers->content_security_policy($c->stash('csp'));
+			$c->res->headers->header('Permissions-Policy' => 'payment=(https://buy.paddle.com)');
 			return;
 		}
 	);
