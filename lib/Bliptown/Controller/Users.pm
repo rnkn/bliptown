@@ -132,7 +132,6 @@ sub user_auth {
 
 	my $host = $c->req->url->to_abs->host;
 	return unless $host;
-	$host =~ s/^www\.//;
 
 	my $token_rec = $c->token->read_login_token({ token => $token });
 
