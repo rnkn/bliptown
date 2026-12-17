@@ -484,14 +484,15 @@ EOF
 
 	$app->defaults(
 		csp => $app->config->{csp_default},
+		paddle => undef,
 		site_title => 'Bliptown',
 		page_title => 'Untitled',
 		description => 'A very talented artist',
 		author => 'Anonymous',
 		scripts => [],
 		username => '',
-		customize => 0,
-		editable => 0,
+		customize => undef,
+		editable => undef,
 		header => '',
 		menu => '',
 		footer => '',
