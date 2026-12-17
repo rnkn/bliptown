@@ -328,7 +328,7 @@ EOF
 	$app->helper(
 		get_slug => sub {
 			my $slug = shift->req->url->path->to_string;
-			$slug = url_unescape($slug);
+			$slug = url_unescape $slug;
 			$slug =~ s{^/}{};
 			return $slug;
 		}
@@ -384,8 +384,7 @@ EOF
 			my $c = shift;
 			my $req_username = $c->stash('req_username');
 			unless ($req_username) {
-				my $path = $c->get_req_user_path;
-				return unless $path;
+				my $path = $c->get_req_user_path or return;
 				$req_username = ${$path->to_array}[-1];
 				$c->stash(req_username => $req_username);
 			}
@@ -529,18 +528,16 @@ EOF
 				return;
 			}
 
-			my $host = $req_url->host;
-			return unless $host;
+			my $host = $req_url->host or return;
 			return if $host =~ /(?:^|\.)\Q$ENV{BLIPTOWN_DOMAIN}\E$/;
 			return if $host eq 'localhost';
 
-			my $username = $c->get_req_username;
-			return unless $username;
+			my $username = $c->get_req_username or return;
 
-			my @domains = $c->get_user_custom_domains($username);
-			return unless grep { $_ eq $host } @domains;
-			return if $host eq $domains[0];
-			my $url = $req_url->host($domains[0]);
+			my @custom_domains = $c->get_user_custom_domains($username);
+			return unless grep { $_ eq $host } @custom_domains;
+			return if $host eq $custom_domains[0];
+			my $url = $req_url->host($custom_domains[0]);
 			$c->redirect_to($url);
 			return;
 		}
@@ -550,12 +547,10 @@ EOF
 		before_routes => sub {
 			my $c = shift;
 			my $req_url = $c->req->url->to_abs;
-			my $host = $req_url->host;
-			return unless $host;
+			my $host = $req_url->host or return;
 
 			if ($host eq "cdn-origin.$ENV{BLIPTOWN_DOMAIN}") {
-				my $req_username = shift @{$req_url->path->parts};
-				return unless $req_username;
+				my $req_username = shift @{$req_url->path->parts} or return;
 				my $slug = join '/', @{$req_url->path->parts};
 				my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $req_username, $slug);
 				if (-f $path) {
