@@ -96,20 +96,16 @@ sub generate_login {
 		);
 	}
 
-	my $cooldown = 600;
 	my @recent = $c->token->read_recent_login_tokens({
 		username => $username
 	})->each;
 
 	if (scalar @recent >= 3) {
-		my $created = $recent[2]->{expires} - 3600;
-		if (time - $created < $cooldown) {
-			return $c->render(
-				status => 429,
-				format => 'txt',
-				text => '429 Too Many Requests: too many login attempts for that user, please try again in a moment.'
-			);
-		};
+		return $c->render(
+			status => 429,
+			format => 'txt',
+			text => '429 Too Many Requests: too many login attempts for that user, please try again in a moment.'
+		);
 	}
 
 	my $email = $user_rec->{pending_email} || $user_rec->{email};
@@ -139,8 +135,8 @@ sub user_auth {
 	$host =~ s/^www\.//;
 
 	my $token_rec = $c->token->read_login_token({ token => $token });
-	
-	unless ($c->token->validate_login_token_rec({ token_rec => $token_rec })) {
+
+	unless ($token_rec) {
 		return $c->render(
 			status => 403,
 			format => 'txt',
