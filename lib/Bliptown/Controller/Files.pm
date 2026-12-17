@@ -55,7 +55,8 @@ sub list_files {
 	my $search = $c->param('search');
 	my $sort = $c->param('sort') // 'name';
 	my $dir = $c->param('catchall') // '';
-	my $user_path = $c->get_cur_user_path;
+	my $username = $c->session('username');
+	my $user_path = $c->get_user_path($username);
 	my $dir_path = path($user_path, $dir);
 	return $c->reply->not_found unless -d $dir_path;
 
@@ -145,7 +146,7 @@ sub list_versions {
 	my $dir = $c->param('dir') || '';
 	my $username = $c->session('username');
 
-	my $user_path = $c->get_cur_user_path;
+	my $user_path = $c->get_user_path($username);
 	my $dir_path = $dir ? path($user_path, $dir) : $user_path;
 	return $c->reply->not_found unless -d $dir_path;
 
@@ -267,7 +268,7 @@ sub new_directory {
 	my $name = $c->param('name');
 	my $username = $c->session('username');
 	my $rel_path = path($dir, $name);
-	my $user_path = $c->get_cur_user_path;
+	my $user_path = $c->get_user_path($username);
 	my $path = path($user_path, $rel_path)->to_abs;
 	my $redirect = $c->url_for('list_files', catchall => $rel_path);
 	return $c->redirect_to($redirect) if -d $path;

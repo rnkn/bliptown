@@ -346,36 +346,34 @@ EOF
 	);
 
 	$app->helper(
-		get_req_user_path => sub {
-			my $c = shift;
-			my $path = $c->stash('req_user_path');
-			unless ($path) {
-				my $host = $c->req->url->to_abs->host;
-				return unless $host;
-				if ($host =~ /(?:^|\.)\Q$ENV{BLIPTOWN_DOMAIN}\E$/ || $host eq 'localhost') {
-					my @host_parts = split(/\./, $host);
-					my $username = @host_parts >= 3 ? $host_parts[-3] : 'mayor';
-					$path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username);
-					return unless -d $path;
-				}
-				else {
-					$path = path($ENV{BLIPTOWN_DATA_HOME}, 'domains', $host);
-					return unless -l $path;
-				}
-				$c->stash(req_user_path => $path);
-			};
+		get_user_path => sub {
+			my ($c, $username) = @_;
+			return unless $username;
+			my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username);
+			return unless -d $path;
 			return $path->realpath;
 		}
 	);
 
 	$app->helper(
-		get_cur_user_path => sub {
+		get_req_user_path => sub {
 			my $c = shift;
-			my $username = $c->session('username');
-			return unless $username;
-			my $path = path($ENV{BLIPTOWN_DATA_HOME}, 'users', $username);
-			return unless -d $path;
-			return $path->realpath;
+			my $path = $c->stash('req_user_path');
+			unless ($path) {
+				my $host = $c->req->url->to_abs->host or return;
+				if ($host =~ /(?:^|\.)\Q$ENV{BLIPTOWN_DOMAIN}\E$/ || $host eq 'localhost') {
+					my @host_parts = split(/\./, $host);
+					my $username = @host_parts >= 3 ? $host_parts[-3] : 'mayor';
+					$path = $c->get_user_path($username) or return;
+				}
+				else {
+					$path = path($ENV{BLIPTOWN_DATA_HOME}, 'domains', $host);
+					return unless -l $path;
+					$path = $path->realpath or return;
+				}
+				$c->stash(req_user_path => $path);
+			};
+			return $path;
 		}
 	);
 
