@@ -6,7 +6,7 @@ has 'db';
 
 sub create_subscription {
 	my ($self, $args) = @_;
-	return unless all { $args->{$_} } qw(subscription_id customer_id price_id status updated_at);
+	return unless all { $args->{$_} } qw(subscription_id customer_id status updated_at);
 
 	my $subscription = $self->read_subscription({
 		subscription_id => $args->{subscription_id},
@@ -20,7 +20,6 @@ sub create_subscription {
 		'subscriptions', {
 			subscription_id => $args->{subscription_id},
 			customer_id => $args->{customer_id},
-			price_id => $args->{price_id},
 			status => $args->{status},
 			scheduled_change_at => \$scheduled_change_at,
 			updated_at => \$updated_at,

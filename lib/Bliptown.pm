@@ -234,6 +234,13 @@ EOF
 	);
 
 	$app->helper(
+		webhook => sub {
+			return Bliptown::Model::Webhook->new;
+		}
+	);
+
+
+	$app->helper(
 		user => sub {
 			my $c = shift;
 			return Bliptown::Model::User->new(
@@ -576,6 +583,8 @@ EOF
 	);
 
 	my $r = $app->routes;
+
+	$r->post('/_webhooks/:hook')->to(controller => 'Webhooks', action => 'handle_webhook')->name('handle_webhook');
 
 	$r->post('/_join')->to(controller => 'Users', action => 'user_join')->name('user_join');
 	$r->post('/_login')->to(controller => 'Users', action => 'generate_login')->name('generate_login');

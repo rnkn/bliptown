@@ -10,7 +10,6 @@ CREATE UNIQUE INDEX username_index ON users(username);
 CREATE TABLE subscriptions (
 	subscription_id TEXT NOT NULL,
 	customer_id TEXT NOT NULL REFERENCES users(customer_id),
-	price_id TEXT NOT NULL,
 	status TEXT NOT NULL,
 	scheduled_change_at TEXT DEFAULT NULL,
 	updated_at TEXT NOT NULL DEFAULT (datetime())
