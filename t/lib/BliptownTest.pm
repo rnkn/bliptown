@@ -13,8 +13,9 @@ use Bliptown::Model::Page;
 use Bliptown::Model::Metadata;
 use Bliptown::Model::Mustache;
 use Bliptown::Model::DNS;
-use Bliptown::Model::Customer;
-use Bliptown::Model::Checkout;
+use Bliptown::Model::CustomerPortal;
+use Bliptown::Model::Subscription;
+use Bliptown::Model::Webhook;
 use Bliptown::Model::IPC;
 use Bliptown::Model::Email;
 use Bliptown::Model::Token;
@@ -30,7 +31,6 @@ use constant CSRF_TOKEN => '0' x 80;
 our @EXPORT_OK = qw(create_test create_app create_db CSRF_TOKEN);
 
 $ENV{BLIPTOWN_DATA_HOME}	= tempdir->realpath;
-$ENV{BLIPTOWN_LOG_HOME}		= tempdir->realpath;
 
 sub create_db {
 	state $sql = Mojo::SQLite->new(':memory:');
