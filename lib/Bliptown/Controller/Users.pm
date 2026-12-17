@@ -4,6 +4,8 @@ use Mojo::File qw(path);
 
 sub user_join {
 	my $c = shift;
+	return $c->reply->not_found unless $ENV{BLIPTOWN_ENABLE_USER_JOIN};
+
 	my $username = $c->param('username') || '';
 	my $email = $c->param('email') || '';
 	my $redirect = $c->param('back_to') || '/';
