@@ -708,8 +708,9 @@ return 1;
 Bliptown - A portfolio platform for artists and creatives.
 
 Bliptown is a flat-file CMS using the Perl Mojolicious web framework
-and Markdown files. There is a small SQLite database for user settings
-and credentials. The server runs NetBSD.
+and Markdown files. There is a small SQLite database for user
+settings, login tokens and subscription details. The server runs
+NetBSD and Bliptown is heavily integrated into the system.
 
 =head1 DESCRIPTION
 
@@ -756,19 +757,31 @@ and credentials. The server runs NetBSD.
   lives in SQLite via C<Mojo::SQLite>.
 
 =item * Logging goes through syslogd. C<Mojo::Log> levels are
-  dispatched per level to logger(1) (facility local0, exact-severity
+  dispatched per level to logger(1) (facility local1, exact-severity
   routes in F</etc/syslog.conf> give F<info.log> and F<error.log>);
   raw fd 1/2 output is caught by F<etc/rc.d/bliptown> as local0.notice
-  into F<daemon.log>. The visitor log writes to facility local1 and
+  into F<daemon.log>. The visitor log writes to facility local2 and
   gives F<visitor.log> which is consumed hourly by
-  F<bin/bliptown_analytics>.
+  F<bin/bliptown_analytics>. F<bin/update-certs.sh> output is logged
+  to facility local3 into F<domains.log>.
 
 =item * Privileged filesystem operations are not done directly in
   controllers. They go through F<bin/bliptown_helper>, an inetd(8)
   service listening on 127.0.0.1:9000, over a TCP socket using JSON
-  (C<Model::IPC>). Allowed commands: C<user_delete>, C<write_blob>,
-  C<update_file>, C<rename_files>, C<delete_files>, C<make_directory>,
-  C<download_site>.
+  (C<Model::IPC>). Allowed commands: C<user_add>, C<user_delete>,
+  C<write_blob>, C<update_file>, C<rename_files>, C<delete_files>,
+  C<link_files>, C<make_directory>, C<git_log_file>,
+  C<git_show_diff>, C<git_checkout_file>, C<download_site>.
+
+=item * New accounts are provisioned lazily on first login:
+  C<Controller::Users::user_auth> sends C<user_add> to the helper
+  unless the user's site directory already exists. The helper
+  C<user_add> creates the system user with C<useradd -m>, clones the
+  bare skeleton repository F<repos/skel.git> into the user's site
+  directory F<users/username> and bare repository
+  F<repos/username.git>, resets the repository history to a fresh
+  initial commit of the skeleton, writes a starter F<index.md>,
+  and symlinks F<~/site> and F<~/site.git> to them.
 
 =item * Markdown page rendering is handled by C<Model::Page>, which combines
   YAML frontmatter, Mustache-style templating, md4c rendering, and DOM
@@ -778,24 +791,32 @@ and credentials. The server runs NetBSD.
   domains to a user, and the page/file helpers always resolve paths
   relative to C<BLIPTOWN_DATA_HOME/users>.
 
-=item * Custom domains are verified in C<Model::DNS>, which checks that a
-  domain's A/AAAA records point at the server and that a C<_bliptown>
-  TXT record matches the owning user.
+=item * Custom domains are verified in C<Model::DNS> that a
+  C<_bliptown> TXT record matches the owning user.
 
 =item * User login is passwordless: C<Controller::Users> and C<Model::Email>
   implement a magic-link flow (one-time tokens in SQLite, emailed as
   RFC 822 messages piped to C<$BLIPTOWN_SENDMAIL_PATH>).
 
 =item * Outgoing mail has no local MTA: C<BLIPTOWN_SENDMAIL_PATH>
- points to s sendmail compatible binary, triggering
+ points to a sendmail compatible binary, triggering
  F<bin/msmtp-enqueue.sh>, which spools messages in
  F</var/db/msmtp/queue> and hands them to msmtp through
  F<bin/msmtp-runqueue.sh> when the smarthost is reachable.
  F<etc/msmtprc> holds the smarthost account configuration and
  F</etc/msmtp.passwd> holds the password.
 
-=item * Billing (C<Model::Checkout>, C<Model::Customer>) talks to the Stripe
-  REST API directly via C<Mojo::UserAgent>.
+=item * Billing uses Paddle: C<Model::CustomerPortal> creates
+  customer-portal sessions via the Paddle REST API with
+  C<Mojo::UserAgent>, C<Model::Subscription> stores subscriptions in
+  SQLite (including scheduled changes such as cancellation at period
+  end), and C<Controller::Webhooks> handles C<customer.created>,
+  C<customer.updated>, C<subscription.created>, and
+  C<subscription.updated> events at C</_webhooks/:hook>, verifying the
+  C<Paddle-Signature> HMAC with C<Model::Webhook>. The app patches the
+  Paddle checkout color at startup, settings pages embed the Paddle
+  overlay under C<csp_paddle>, and logged-in users without an active
+  subscription are redirected to the settings page.
 
 =item * Static assets are served through Bunny CDN (C<cdn.blip.town>):
   the C<cdn-origin.BLIPTOWN_DOMAIN> route serves user files for the
@@ -805,7 +826,7 @@ and credentials. The server runs NetBSD.
 =item * F<etc/weekly.local> refreshes the Bunny CDN edge-server IP
   allowlists and the GeoLite2 country database.
 
-=item * nginx terminates TLS (uacme certificates), proxies to the
+=item * Nginx terminates TLS (uacme certificates), proxies to the
   Mojolicious prefork server on 127.0.0.1:8080, rate-limits per IP,
   and sends obvious probes (F<.php> requests, control characters) to
   F<bin/rate_limit>, an inetd(8) service on 127.0.0.1:9666 that adds
@@ -814,7 +835,7 @@ and credentials. The server runs NetBSD.
 
 =item * F<bin/npf-badhost> (run by F<etc/daily.local>) rebuilds
   F</etc/blocklist.txt> from public IP blocklists and loads it into
-  the npf C<blocklist> table.
+  the npf C<badhost> table.
 
 =item * F<etc/blocklistd.conf> defines rules for C<blocklistd> to track
   and block brute-force SSH login attempts.
@@ -822,25 +843,30 @@ and credentials. The server runs NetBSD.
 =item * Daily maintenance (F<etc/daily.local>): dump(8) backups to a
   remote storage box with checksum verification, SQLite C<.backup>
   snapshots to F</var/db/bliptown/backups> with 30-day retention,
-  expired login-token cleanup, database integrity check, and
-  certificate renewal (uacme with the F<bin/nsupdate.sh> dns-01 hook
-  for internal wildcard certificates,
-  F</usr/pkg/libexec/uacme/uacme.sh> http-01 for user certificates).
-  The staging instance syncs users, domains, and backups from
-  production.
+  expired login-token cleanup, and database integrity check.
+
+=item * TLS certificate renewal is handled by F<bin/update-certs.sh>,
+  run from root's crontab every 10 minutes (C<*/10 * * * *>; its
+  output is logged to syslog facility local3
+  (F</var/log/bliptown/domains.log>). Each run checks with C<uacme>
+  whether a certificate is due for renewal and only then issues a new
+  one: the internal wildcard certificate uses the F<bin/nsupdate.sh>
+  dns-01 hook, user custom-domain certificates use the
+  F</usr/pkg/libexec/uacme/uacme.sh> http-01 hook. Before issuing, the
+  domain's A record is verified to point at the server, and stale
+  symlinks in C<BLIPTOWN_DATA_HOME/domains> whose owner no longer
+  lists the domain in F<_domains.txt> are removed.
 
 =item * Users also have SSH access to their site directory:
   F<bin/bliptown-dispatch.sh> as the forced command dispatches
   sftp/git-shell/rsync and drops other logins into F<bin/bliptown-shell>,
   a restricted interactive shell.
 
-=item * F<skel/site/> is the skeleton for a new user's site
-  (F<index.md>, F<_template.md>, F<style.css>, F<_header.md>, etc.).
-
-=item * Shared page themes are served from the C<BLIPTOWN_THEME_USER>.
-  F<style.css> parameter C<theme> selects theme from
-  F<users/BLIPTOWN_THEME_USER/THEME.css>, otherwise serves user's
-  style.css.
+=item * Shared page themes are in the mayor's account:
+  F<users/mayor/themes/THEME.css>, served by the C<_theme> route
+  (C<Controller::Pages::render_theme>). A C<theme> URL query parameter
+  (C<?theme=THEME>) makes the page layout load
+  C</_theme/THEME.css> instead of the user's own F<style.css>.
 
 =back
 
@@ -853,8 +879,8 @@ and credentials. The server runs NetBSD.
   work to models or IPC helpers.
 
 =item * Keep file access constrained to the user root and reuse
-  C<get_file>, C<get_slug>, and C<ipc-E<gt>send_message> instead of
-  open-coding path resolution or helper calls.
+  C<get_file> and C<ipc-E<gt>send_message> instead of open-coding
+  path resolution or helper calls.
 
 =item * Preserve the existing page syntax: C<---> YAML frontmatter,
   C<{{ }}> variables, C<{{ # ... }}> sections, and C<{{ E<gt> ... }}>
@@ -887,8 +913,8 @@ and credentials. The server runs NetBSD.
 =head2 Environment Variables
 
 All runtime configuration comes from the environment, sourced from
-F<$HOME/.envrc> by F<script/bliptown>. See F<.envrc.def> for the full
-list.
+F<$HOME/.envrc> by the service F<etc/rc.d/bliptown>. See F<.envrc.def>
+for the full list.
 
 =over
 
@@ -909,8 +935,8 @@ list.
 =item * C<BLIPTOWN_SCHEME>, C<BLIPTOWN_PORT>: scheme and optional port
   used when generating URLs (magic links, C<_mysite> redirect).
 
-=item * C<BLIPTOWN_IPV4>, C<BLIPTOWN_IPV6>: the server addresses that a
-  custom domain's A/AAAA records must match (C<Model::DNS>).
+=item * C<BLIPTOWN_ENABLE_USER_JOIN>: enables the C<_join> route;
+  without it C<Controller::Users::user_join> returns 404.
 
 =item * C<BLIPTOWN_DATA_HOME>: root of all per-instance data:
   F<users/>, F<domains/>, F<repos/>, F<stats/>.
@@ -921,8 +947,6 @@ list.
 =item * C<BLIPTOWN_GEOIP_DB>: GeoLite2 country database (F<.mmdb>) used
   by the C<geoip> helper for visitor stats.
 
-=item * C<BLIPTOWN_LOG_HOME>: log directory for instance logs.
-
 =item * C<BLIPTOWN_MD4C_HTML_LIB>: paths to the md4c shared libraries
   used via FFI by C<Model::Page>.
 
@@ -932,14 +956,18 @@ list.
 =item * C<BLIPTOWN_BUNNY_API_HOST>, C<BLIPTOWN_BUNNY_API_KEY>: Bunny
   CDN purge API endpoint and access key (C<Model::File>).
 
-=item * C<BLIPTOWN_STRIPE_API_KEY>, C<BLIPTOWN_STRIPE_PRICE_ID>: Stripe
-  REST API credentials and subscription price (C<Model::Checkout>,
-  C<Model::Customer>).
+=item * C<BLIPTOWN_PADDLE_API_HOST>, C<BLIPTOWN_PADDLE_API_KEY>:
+  Paddle REST API endpoint and key (C<Model::CustomerPortal>, checkout
+  color patching at startup).
 
-=item * C<demo>: the restricted demo account, blocked from destructive
-  actions.
+=item * C<BLIPTOWN_PADDLE_WEBHOOK_KEY>: shared secret for verifying
+  C<Paddle-Signature> HMACs (C<Model::Webhook>).
 
-=item * C<BLIPTOWN_THEME_USER>: the account serving shared theme CSS.
+=item * C<BLIPTOWN_PADDLE_PRICE_ID>: the subscription price passed to
+  the subscribe button on the settings page (C<Controller::Settings>).
+
+=item * C<BLIPTOWN_PADDLE_CHECKOUT_COLOR>: primary checkout color
+  patched into the Paddle checkout at startup.
 
 =back
 
@@ -1047,11 +1075,11 @@ Add environemtn to F<.envrc>.
   # echo ************* > /etc/msmtp.passwd
   # umask 0022
   # cat syslog.conf >> /etc/syslog.conf
-  local0.none,local1.none  /var/log/messag
-  local0.<=info  /var/log/bliptown/info.log
-  local0.>=err  /var/log/bliptown/error.log
-  local0.=notice  /var/log/bliptown/daemon.log
-  local1.info  /var/log/bliptown/visitor.log
+  local0.*  /var/log/bliptown/daemon.log
+  local1.<=info  /var/log/bliptown/info.log
+  local1.>=err  /var/log/bliptown/error.log
+  local2.info  /var/log/bliptown/visitor.log
+  local3.info  /var/log/bliptown/domains.log
   # service syslogd restart
   # cat motd >> /etc/motd
   # cp nginx.conf /usr/pkg/etc/nginx/
@@ -1095,6 +1123,7 @@ Run periodic scripts:
   # sh /etc/weekly.local
   # crontab -e
   0 * * * * /bin/sh /etc/hourly.local
+  */10 * * * * /usr/local/www/bliptown/bin/update-certs.sh 2>&1 | /usr/bin/logger -t bliptown -p local3.info
 
 =head2 Set up GeoLite2
 
