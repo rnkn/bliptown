@@ -13,7 +13,6 @@ sub create_subscription {
 	});
 	return if $subscription;
 
-	my $scheduled_change_at = [ 'datetime(?)', $args->{scheduled_change_at} ];
 	my $updated_at = [ 'datetime(?)', $args->{updated_at} ];
 
 	my $ok = $self->db->insert(
@@ -21,7 +20,6 @@ sub create_subscription {
 			subscription_id => $args->{subscription_id},
 			customer_id => $args->{customer_id},
 			status => $args->{status},
-			scheduled_change_at => \$scheduled_change_at,
 			updated_at => \$updated_at,
 		}
 	);
@@ -45,17 +43,19 @@ sub read_subscription {
 
 sub update_subscription {
 	my ($self, $args) = @_;
+	return unless all { $args->{$_} } qw(subscription_id customer_id status updated_at);
 
 	my $scheduled_change_at = [ 'datetime(?)', $args->{scheduled_change_at} ];
 	my $updated_at = [ 'datetime(?)', $args->{updated_at} ];
 
 	my $ok = $self->db->update(
 		'subscriptions', {
-			subscription_id => $args->{subscription_id},
-			customer_id => $args->{customer_id},
 			status => $args->{status},
+			scheduled_change_action => $args->{scheduled_change_action},
 			scheduled_change_at => \$scheduled_change_at,
 			updated_at => \$updated_at,
+		}, {
+			subscription_id => $args->{subscription_id},
 		}
 	);
 	warn unless $ok;

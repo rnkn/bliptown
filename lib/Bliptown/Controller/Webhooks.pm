@@ -35,7 +35,7 @@ sub handle_webhook {
 	my $ok;
 
 	if ($c->param('hook') eq 'subscription') {
-		if ($data->{event_type} eq 'customer.created') {
+		if ($data->{event_type} eq 'customer.created' || $data->{event_type} eq 'customer.updated') {
 
 			my $customer = $data->{data};
 			return $c->reply->exception('Customer data incomplete')
@@ -65,7 +65,30 @@ sub handle_webhook {
 				subscription_id => $subscription->{id},
 				customer_id => $subscription->{customer_id},
 				status => $subscription->{status},
-				scheduled_change_at => $subscription->{scheduled_change},
+				updated_at => $subscription->{updated_at},
+			});
+		}
+
+		if ($data->{event_type} eq 'subscription.updated') {
+
+			my $subscription = $data->{data};
+			return $c->reply->exception('Subscription data incomplete')
+				unless all { $subscription->{$_} } qw(id customer_id status updated_at);
+
+			my $scheduled_change =  $subscription->{scheduled_change};
+			my ($scheduled_change_at, $scheduled_change_action);
+
+			if (defined $scheduled_change && ref $scheduled_change eq 'HASH') {
+				$scheduled_change_at = $scheduled_change->{effective_at};
+				$scheduled_change_action = $scheduled_change->{action};
+			}
+
+			$ok = $c->subscription->update_subscription({
+				subscription_id => $subscription->{id},
+				customer_id => $subscription->{customer_id},
+				status => $subscription->{status},
+				scheduled_change_at => $scheduled_change_at,
+				scheduled_change_action => $scheduled_change_action,
 				updated_at => $subscription->{updated_at},
 			});
 		}
