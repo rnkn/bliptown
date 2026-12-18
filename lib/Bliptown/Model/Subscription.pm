@@ -6,21 +6,18 @@ has 'db';
 
 sub create_subscription {
 	my ($self, $args) = @_;
-	return unless all { $args->{$_} } qw(subscription_id customer_id status updated_at);
+	return unless all { $args->{$_} } qw(subscription_id customer_id status);
 
 	my $subscription = $self->read_subscription({
 		subscription_id => $args->{subscription_id},
 	});
 	return if $subscription;
 
-	my $updated_at = [ 'datetime(?)', $args->{updated_at} ];
-
 	my $ok = $self->db->insert(
 		'subscriptions', {
 			subscription_id => $args->{subscription_id},
 			customer_id => $args->{customer_id},
 			status => $args->{status},
-			updated_at => \$updated_at,
 		}
 	);
 	warn unless $ok;
