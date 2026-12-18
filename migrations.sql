@@ -12,6 +12,7 @@ CREATE TABLE subscriptions (
 	customer_id TEXT NOT NULL REFERENCES users(customer_id),
 	status TEXT NOT NULL,
 	scheduled_change_at TEXT DEFAULT NULL,
+	scheduled_change_action TEXT DEFAULT NULL,
 	updated_at TEXT NOT NULL DEFAULT (datetime())
 );
 CREATE TABLE login_tokens (
