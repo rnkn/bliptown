@@ -21,13 +21,13 @@ sub purge_cdn_file {
 	my $cdn_url = "https://cdn.blip.town/$path";
 
 	my $purge_url = Mojo::URL->new;
-	$purge_url->host($ENV{BLIPTOWN_CDN_API_HOST});
+	$purge_url->host($ENV{BLIPTOWN_BUNNY_API_HOST});
 	$purge_url->scheme('https');
 	$purge_url->path('/purge');
 	$purge_url->query(url => $cdn_url);
 
 	my $ua = Mojo::UserAgent->new;
-	my $tx = $ua->post($purge_url => { 'AccessKey' => $ENV{BLIPTOWN_CDN_API_KEY} });
+	my $tx = $ua->post($purge_url => { 'AccessKey' => $ENV{BLIPTOWN_BUNNY_API_KEY} });
 	return $tx->res;
 }
 

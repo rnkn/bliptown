@@ -28,8 +28,8 @@ die 'BLIPTOWN_GEOIP_DB not defined'				unless defined $ENV{BLIPTOWN_GEOIP_DB};
 die 'BLIPTOWN_MD4C_HTML_LIB not defined'		unless defined $ENV{BLIPTOWN_MD4C_HTML_LIB};
 die 'BLIPTOWN_SENDMAIL_PATH not defined'		unless defined $ENV{BLIPTOWN_SENDMAIL_PATH};
 
-die 'BLIPTOWN_CDN_API_HOST not defined'			unless defined $ENV{BLIPTOWN_CDN_API_HOST};
-die 'BLIPTOWN_CDN_API_KEY not defined'			unless defined $ENV{BLIPTOWN_CDN_API_KEY};
+die 'BLIPTOWN_BUNNY_API_HOST not defined'		unless defined $ENV{BLIPTOWN_BUNNY_API_HOST};
+die 'BLIPTOWN_BUNNY_API_KEY not defined'		unless defined $ENV{BLIPTOWN_BUNNY_API_KEY};
 die 'BLIPTOWN_PADDLE_API_HOST not defined'		unless defined $ENV{BLIPTOWN_PADDLE_API_HOST};
 die 'BLIPTOWN_PADDLE_API_KEY not defined'		unless defined $ENV{BLIPTOWN_PADDLE_API_KEY};
 die 'BLIPTOWN_PADDLE_WEBHOOK_KEY not defined'	unless defined $ENV{BLIPTOWN_PADDLE_WEBHOOK_KEY};

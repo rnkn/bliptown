@@ -800,7 +800,7 @@ and credentials. The server runs NetBSD.
 =item * Static assets are served through Bunny CDN (C<cdn.blip.town>):
   the C<cdn-origin.BLIPTOWN_DOMAIN> route serves user files for the
   CDN to pull, and file deletions purge the CDN through its API
-  (C<Model::File>, C<BLIPTOWN_CDN_API_HOST>/C<BLIPTOWN_CDN_API_KEY>).
+  (C<Model::File>, C<BLIPTOWN_BUNNY_API_HOST>/C<BLIPTOWN_BUNNY_API_KEY>).
 
 =item * F<etc/weekly.local> refreshes the Bunny CDN edge-server IP
   allowlists and the GeoLite2 country database.
@@ -929,8 +929,8 @@ list.
 =item * C<BLIPTOWN_SENDMAIL_PATH>: sendmail-compatible binary used to
   send outgoing mail; points at F</usr/sbin/sendmail>.
 
-=item * C<BLIPTOWN_CDN_API_HOST>, C<BLIPTOWN_CDN_API_KEY>: Bunny CDN
-  purge API endpoint and access key (C<Model::File>).
+=item * C<BLIPTOWN_BUNNY_API_HOST>, C<BLIPTOWN_BUNNY_API_KEY>: Bunny
+  CDN purge API endpoint and access key (C<Model::File>).
 
 =item * C<BLIPTOWN_STRIPE_API_KEY>, C<BLIPTOWN_STRIPE_PRICE_ID>: Stripe
   REST API credentials and subscription price (C<Model::Checkout>,
